@@ -77,6 +77,14 @@ export const productsApi = baseApi.injectEndpoints({
       invalidatesTags: ['Products'],
     }),
 
+    markQrPrinted: build.mutation<
+      { updated: number },
+      { items: { type: 'product' | 'variant'; id: string; quantity: number }[] }
+    >({
+      query: (body) => ({ url: '/api/products/qr/mark-printed/', method: 'POST', body }),
+      invalidatesTags: ['Products'],
+    }),
+
     bulkDeleteProducts: build.mutation<
       { deleted: number; skipped: { id: string; name: string; reason_bn: string; reason_en: string }[] },
       (string | number)[]
@@ -248,6 +256,7 @@ export const {
   useUpdateProductMutation,
   useDeleteProductMutation,
   useBulkUpdateProductStatusMutation,
+  useMarkQrPrintedMutation,
   useBulkDeleteProductsMutation,
   useAddProductImagesMutation,
   useDeleteProductImageMutation,

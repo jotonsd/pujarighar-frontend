@@ -205,6 +205,7 @@ export interface ProductVariant {
   label_bn: string
   label_en: string
   attribute_values: ProductVariantAttributeValue[]
+  qr_printed_count: number
 }
 
 export interface PackageItem {
@@ -252,6 +253,7 @@ export interface Product {
   is_active: boolean
   badges: ProductBadge[]
   stock_on_hand: string
+  qr_printed_count: number
   images: ProductImage[]
   package_items: PackageItem[]
   variants: ProductVariant[]

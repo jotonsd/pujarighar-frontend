@@ -2,28 +2,33 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { Printer } from "lucide-react";
+import { Check, Printer } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import { FloatingInput, FloatingSelect } from "@/components/ui/forms";
+import { toast } from "@/store/toastStore";
+import { getErrorMessage } from "@/utils/apiError";
 import { useGetCategoriesQuery } from "@/api/categories/categoriesApi";
-import { useGetProductsQuery } from "@/api/products/productsApi";
+import { useGetProductsQuery, useMarkQrPrintedMutation } from "@/api/products/productsApi";
 import { Product } from "@/lib/types";
 import { skuQrCode, variantQrCode } from "./ProductQrCode";
 import QrStickerCard from "./QrStickerCard";
 
 interface QrEntry {
   key: string;
+  type: "product" | "variant";
   labelEn: string;
   displaySku: string;
   code: string;
-  // Suggested print quantity — defaults to current stock on hand, since the
-  // whole point of this page is one sticker per physical unit sitting in
-  // the warehouse. Admin can still override per-entry before printing.
-  stock: number;
+  // Suggested print quantity — stock not yet covered by a previous "Mark as
+  // printed" run (stock_on_hand - qr_printed_count), since the whole point
+  // of this page is one sticker per physical unit that doesn't already have
+  // one. Admin can still override per-entry before printing.
+  suggestedQty: number;
 }
 
-function parseStock(value: string): number {
-  return Math.max(0, Math.floor(Number(value) || 0));
+function remainingToPrint(stockOnHand: string, qrPrintedCount: number): number {
+  const stock = Math.floor(Number(stockOnHand) || 0);
+  return Math.max(0, stock - qrPrintedCount);
 }
 
 // One QR per scannable identity, mirroring VariantsPanel.tsx's own logic:
@@ -40,19 +45,21 @@ function buildEntries(products: Product[], locale: string, activeOnly: boolean):
         if (activeOnly && !variant.is_active) continue;
         entries.push({
           key: variant.id,
+          type: "variant",
           labelEn: `${product.name_en} - ${variant.label_en}`,
           displaySku: variant.sku_suffix ? `${product.sku}-${variant.sku_suffix}` : product.sku,
           code: variantQrCode(variant.id, locale),
-          stock: parseStock(variant.stock_on_hand),
+          suggestedQty: remainingToPrint(variant.stock_on_hand, variant.qr_printed_count),
         });
       }
     } else {
       entries.push({
         key: product.id,
+        type: "product",
         labelEn: product.name_en,
         displaySku: product.sku,
         code: skuQrCode(product.sku, locale),
-        stock: parseStock(product.stock_on_hand),
+        suggestedQty: remainingToPrint(product.stock_on_hand, product.qr_printed_count),
       });
     }
   }
@@ -88,11 +95,27 @@ export default function AllProductQrCodes() {
   );
 
   // Per-entry print-quantity overrides, keyed by entry.key — unset entries
-  // fall back to their current stock count. Kept separate from `entries` so
-  // an edit survives re-filtering/re-fetching as long as the key persists.
+  // fall back to the suggested (stock-minus-already-printed) count. Kept
+  // separate from `entries` so an edit survives re-filtering/re-fetching as
+  // long as the key persists.
   const [quantityOverrides, setQuantityOverrides] = useState<Record<string, number>>({});
-  const getQuantity = (entry: QrEntry) => quantityOverrides[entry.key] ?? entry.stock;
+  const getQuantity = (entry: QrEntry) => quantityOverrides[entry.key] ?? entry.suggestedQty;
   const totalStickers = entries.reduce((sum, e) => sum + getQuantity(e), 0);
+
+  const [markQrPrinted, { isLoading: marking }] = useMarkQrPrintedMutation();
+  const handleMarkPrinted = async () => {
+    const items = entries
+      .map(e => ({ type: e.type, id: e.key, quantity: getQuantity(e) }))
+      .filter(i => i.quantity > 0);
+    if (items.length === 0) return;
+    try {
+      await markQrPrinted({ items }).unwrap();
+      setQuantityOverrides({});
+      toast.success(isBn ? "প্রিন্ট হিসেবে চিহ্নিত করা হয়েছে" : "Marked as printed");
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, locale));
+    }
+  };
 
   return (
     <div>
@@ -114,14 +137,25 @@ export default function AllProductQrCodes() {
         }
         showBack
         actions={
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white transition-colors print:hidden"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            {isBn ? "প্রিন্ট" : "Print"}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={handleMarkPrinted}
+              disabled={marking || totalStickers === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-surface-alt text-muted border border-border hover:bg-border transition-colors disabled:opacity-50 print:hidden"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {isBn ? "প্রিন্ট হিসেবে চিহ্নিত করুন" : "Mark as printed"}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white transition-colors print:hidden"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              {isBn ? "প্রিন্ট" : "Print"}
+            </button>
+          </>
         }
       />
 
