@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { Copy, Pencil, QrCode, Trash2 } from 'lucide-react'
 import Badge from '@/components/ui/Badge'
 import ConfirmModal from '@/components/ui/ConfirmModal'
@@ -38,13 +39,17 @@ export default function ProductList() {
   // get this just because they can edit products.
   const canDelete = useAuthStore(s => hasPermission(s.user, 'products', 'delete'))
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
-  const [page, setPage]           = useState(1)
-  const [search, setSearch]       = useState('')
-  const [category, setCategory]   = useState('')
-  const [brand, setBrand]         = useState('')
-  const [isPackage, setIsPackage] = useState('')
-  const [status, setStatus]       = useState('')
-  const [limit, setLimit]         = useState(20)
+  const [filters, setFilters] = useUrlFilters({
+    page: 1, search: '', category: '', brand: '', is_package: '', status: '', limit: 20,
+  })
+  const { page, search, category, brand, is_package: isPackage, status, limit } = filters
+  const setPage           = (p: number) => setFilters({ page: p })
+  const setSearch         = (v: string) => setFilters({ search: v, page: 1 })
+  const setCategory       = (v: string) => setFilters({ category: v, page: 1 })
+  const setBrand          = (v: string) => setFilters({ brand: v, page: 1 })
+  const setIsPackage      = (v: string) => setFilters({ is_package: v, page: 1 })
+  const setStatus         = (v: string) => setFilters({ status: v, page: 1 })
+  const setLimit          = (l: number) => setFilters({ limit: l, page: 1 })
 
   const { data: categories = [] } = useGetCategoriesQuery()
   const { data: brands = [] }     = useGetBrandsQuery()
@@ -176,26 +181,26 @@ export default function ProductList() {
       <div className="mb-4 grid grid-cols-2 md:grid-cols-6 gap-3">
         <div className="col-span-2">
           <FloatingInput label={t('common.search')} value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }} />
+            onChange={e => setSearch(e.target.value)} />
         </div>
         <FloatingSelect label={locale === 'bn' ? 'কেটাগরি' : 'Category'} value={category}
-          onChange={val => { setCategory(val); setPage(1) }}>
+          onChange={val => setCategory(val)}>
           <option value="">{locale === 'bn' ? 'সব কেটাগরি' : 'All Categories'}</option>
           {categories.map(c => <option key={c.id} value={c.id}>{locale === 'bn' ? c.name_bn : c.name_en}</option>)}
         </FloatingSelect>
         <FloatingSelect label={locale === 'bn' ? 'ব্র্যান্ড' : 'Brand'} value={brand}
-          onChange={val => { setBrand(val); setPage(1) }}>
+          onChange={val => setBrand(val)}>
           <option value="">{locale === 'bn' ? 'সব ব্র্যান্ড' : 'All Brands'}</option>
           {brands.map(b => <option key={b.id} value={b.id}>{locale === 'bn' ? b.name_bn : b.name_en}</option>)}
         </FloatingSelect>
         <FloatingSelect label={locale === 'bn' ? 'ধরন' : 'Type'} value={isPackage}
-          onChange={val => { setIsPackage(val); setPage(1) }}>
+          onChange={val => setIsPackage(val)}>
           <option value="">{locale === 'bn' ? 'সব ধরন' : 'All Types'}</option>
           <option value="false">{locale === 'bn' ? 'পণ্য' : 'Product'}</option>
           <option value="true">{locale === 'bn' ? 'প্যাকেজ' : 'Package'}</option>
         </FloatingSelect>
         <FloatingSelect label={locale === 'bn' ? 'স্ট্যাটাস' : 'Status'} value={status}
-          onChange={val => { setStatus(val); setPage(1) }}>
+          onChange={val => setStatus(val)}>
           <option value="">{locale === 'bn' ? 'সব স্ট্যাটাস' : 'All Status'}</option>
           <option value="true">{locale === 'bn' ? 'সক্রিয়' : 'Active'}</option>
           <option value="false">{locale === 'bn' ? 'নিষ্ক্রিয়' : 'Inactive'}</option>
@@ -205,7 +210,7 @@ export default function ProductList() {
       <ReusableTable data={data?.data ?? []} columns={columns} keyExtractor={p => p.id}
         isLoading={isLoading || isFetching} totalPages={data?.pagination?.total_pages ?? 1}
         totalRecords={data?.pagination?.total} currentPage={page} onPageChange={p => setPage(p)}
-        limit={limit} onLimitChange={l => { setLimit(l); setPage(1) }}
+        limit={limit} onLimitChange={l => setLimit(l)}
         exportFilename="products" emptyMessage={locale === 'bn' ? 'কোনো পণ্য নেই' : 'No products found'}
         {...((isAdmin || canDelete) && {
           enableSelection: true,

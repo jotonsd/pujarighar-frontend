@@ -12,6 +12,7 @@ import {
   useGetPromoPushesQuery,
   useSendPromoPushMutation,
 } from "@/api/marketing/promoPushApi";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 const EMPTY_FORM = {
   title_bn: "",
@@ -27,7 +28,7 @@ export default function PromoPushAdminPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [page, setPage] = useState(1);
+  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
   const [confirming, setConfirming] = useState(false);
   const [viewItem, setViewItem] = useState<PromoPush | null>(null);
 
@@ -238,7 +239,7 @@ export default function PromoPushAdminPage() {
         quickActions={quickActions}
         totalPages={data?.pagination?.total_pages ?? 1}
         currentPage={page}
-        onPageChange={setPage}
+        onPageChange={p => setFilters({ page: p })}
         emptyMessage={isBn ? "এখনো কোনো পুশ নোটিফিকেশন পাঠানো হয়নি।" : "No push notifications sent yet."}
       />
 

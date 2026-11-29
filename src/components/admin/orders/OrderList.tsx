@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useUrlFilters } from '@/hooks/useUrlFilters'
 import { Eye, Filter, X } from 'lucide-react'
 import OrderStatusCell from '@/components/admin/orders/OrderStatusCell'
 import OrderSourceBadge from '@/components/orders/OrderSourceBadge'
@@ -29,16 +30,21 @@ export default function OrderList() {
   const t      = useTranslations()
   const locale = useLocale()
   const router = useRouter()
-  const [page, setPage]               = useState(1)
-  const [limit, setLimit]             = useState(20)
+  // Page/limit + every applied filter live in the URL query string, so a
+  // reload (or sharing the link) lands back on the exact same filtered
+  // page instead of resetting to page 1 with no filters — `draft` (the
+  // in-progress filter form before "Apply" is clicked) is seeded from the
+  // URL-hydrated applied filters on first render, then stays local until
+  // submitted.
+  const [filters, setFilters] = useUrlFilters({ page: 1, limit: 20, ...EMPTY })
+  const { page, limit, ...applied } = filters
   const [showFilters, setShowFilters] = useState(false)
-  const [draft, setDraft]             = useState(EMPTY)
-  const [applied, setApplied]         = useState(EMPTY)
+  const [draft, setDraft] = useState(applied)
 
   const set = (k: keyof typeof draft) => (v: string) => setDraft(f => ({ ...f, [k]: v }))
   const activeCount = Object.values(applied).filter(Boolean).length
-  const handleSubmit = () => { setApplied(draft); setPage(1) }
-  const clearAll = () => { setDraft(EMPTY); setApplied(EMPTY); setPage(1) }
+  const handleSubmit = () => setFilters({ ...draft, page: 1 })
+  const clearAll = () => { setDraft(EMPTY); setFilters({ ...EMPTY, page: 1 }) }
 
   const { data, isLoading, isFetching } = useGetOrdersQuery({ page, page_size: limit, ...applied })
 
@@ -143,8 +149,8 @@ export default function OrderList() {
 
       <ReusableTable data={data?.data ?? []} columns={columns} keyExtractor={o => o.id}
         isLoading={isLoading || isFetching} totalPages={data?.pagination?.total_pages ?? 1}
-        totalRecords={data?.pagination?.total} currentPage={page} onPageChange={setPage}
-        limit={limit} onLimitChange={l => { setLimit(l); setPage(1) }}
+        totalRecords={data?.pagination?.total} currentPage={page} onPageChange={p => setFilters({ page: p })}
+        limit={limit} onLimitChange={l => setFilters({ limit: l, page: 1 })}
         exportFilename="orders" emptyMessage={locale === 'bn' ? 'কোনো অর্ডার নেই' : 'No orders found'}
         quickActions={[{
           label: t('common.edit'),

@@ -16,6 +16,7 @@ import {
   useCreatePromoEmailMutation,
   useResendPromoEmailMutation,
 } from "@/api/marketing/promoEmailApi";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 const TYPE_LABELS: Record<PromoEmailType, { bn: string; en: string }> = {
   NEW_PRODUCT: { bn: "নতুন পণ্য", en: "New Product" },
@@ -42,7 +43,7 @@ export default function PromoEmailsAdminPage() {
   const locale = useLocale();
   const isBn = locale === "bn";
   const [form, setForm] = useState(EMPTY_FORM);
-  const [page, setPage] = useState(1);
+  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
   const [confirming, setConfirming] = useState(false);
   const [viewItem, setViewItem] = useState<PromoEmail | null>(null);
   const [resendTarget, setResendTarget] = useState<PromoEmail | null>(null);
@@ -237,7 +238,7 @@ export default function PromoEmailsAdminPage() {
         quickActions={quickActions}
         totalPages={data?.pagination?.total_pages ?? 1}
         currentPage={page}
-        onPageChange={setPage}
+        onPageChange={p => setFilters({ page: p })}
         emptyMessage={isBn ? "এখনো কোনো প্রোমো ইমেইল পাঠানো হয়নি।" : "No promo emails sent yet."}
       />
 

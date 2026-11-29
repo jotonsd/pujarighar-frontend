@@ -13,7 +13,7 @@ import { Eye } from "lucide-react";
 import { useLocale } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 const SERVICE_LABELS: Record<string, { bn: string; en: string }> = {
   PUJARI: { bn: "পূজারী", en: "Pujari" },
@@ -35,10 +35,10 @@ export default function BaynaBookingsPage() {
   const router = useRouter();
   const canCreate = useAuthStore(s => hasPermission(s.user, "bayna", "create"));
 
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [status, setStatus] = useState("");
-  const [serviceType, setServiceType] = useState("");
+  const [filters, setFilters] = useUrlFilters({ page: 1, limit: 10, status: "", service_type: "" });
+  const { page, limit, status, service_type: serviceType } = filters;
+  const setStatus = (v: string) => setFilters({ status: v, page: 1 });
+  const setServiceType = (v: string) => setFilters({ service_type: v, page: 1 });
 
   const { data, isLoading, isFetching } = useGetBaynaBookingsQuery({ page, status, service_type: serviceType });
 
@@ -90,7 +90,7 @@ export default function BaynaBookingsPage() {
         <FloatingSelect
           label={isBn ? "সেবার ধরন" : "Service Type"}
           value={serviceType}
-          onChange={v => { setServiceType(v); setPage(1); }}
+          onChange={v => setServiceType(v)}
         >
           <option value="">{isBn ? "সব" : "All"}</option>
           <option value="PUJARI">{isBn ? "পূজারী" : "Pujari"}</option>
@@ -100,7 +100,7 @@ export default function BaynaBookingsPage() {
         <FloatingSelect
           label={isBn ? "স্ট্যাটাস" : "Status"}
           value={status}
-          onChange={v => { setStatus(v); setPage(1); }}
+          onChange={v => setStatus(v)}
         >
           <option value="">{isBn ? "সব" : "All"}</option>
           {(Object.keys(STATUS_BADGE) as BaynaStatus[]).map(s => (
@@ -117,9 +117,9 @@ export default function BaynaBookingsPage() {
         totalPages={data?.pagination?.total_pages ?? 1}
         totalRecords={data?.pagination?.total}
         currentPage={page}
-        onPageChange={setPage}
+        onPageChange={p => setFilters({ page: p })}
         limit={limit}
-        onLimitChange={l => { setLimit(l); setPage(1); }}
+        onLimitChange={l => setFilters({ limit: l, page: 1 })}
         exportFilename="bayna-bookings"
         emptyMessage={isBn ? "কোনো বায়না অনুরোধ নেই" : "No bayna requests found"}
         quickActions={[{

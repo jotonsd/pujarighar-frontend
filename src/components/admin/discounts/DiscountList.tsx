@@ -19,6 +19,7 @@ import { getErrorMessage, getFieldErrors } from "@/utils/apiError";
 import { formatAmount, formatDate, formatNumber } from "@/utils/format";
 import { useLocale } from "next-intl";
 import { useState } from "react";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 type EditForm = {
   discount_type: string;
@@ -326,9 +327,10 @@ export default function DiscountList() {
   const locale = useLocale();
   const isBn = locale === "bn";
 
-  const [page, setPage] = useState(1);
-  const [category, setCategory] = useState("");
-  const [brand, setBrand] = useState("");
+  const [{ page, category, brand }, setFilters] = useUrlFilters({ page: 1, category: "", brand: "" });
+  const setPage = (p: number) => setFilters({ page: p });
+  const setCategory = (v: string) => setFilters({ category: v, page: 1 });
+  const setBrand = (v: string) => setFilters({ brand: v, page: 1 });
   const { data, isLoading, isFetching } = useGetDiscountsQuery({ page, page_size: 12, category, brand });
   const discounts = data?.data ?? [];
   const { data: categories = [] } = useGetCategoriesQuery();
@@ -369,9 +371,9 @@ export default function DiscountList() {
         <FloatingSelect
           label={isBn ? "কেটাগরি" : "Category"}
           value={category}
-          onChange={val => { setCategory(val); setPage(1); }}
+          onChange={val => setCategory(val)}
           showClearButton={!!category}
-          onClear={() => { setCategory(""); setPage(1); }}
+          onClear={() => setCategory("")}
         >
           <option value="">{isBn ? "সব কেটাগরি" : "All categories"}</option>
           {categories.map(c => (
@@ -381,9 +383,9 @@ export default function DiscountList() {
         <FloatingSelect
           label={isBn ? "ব্র্যান্ড" : "Brand"}
           value={brand}
-          onChange={val => { setBrand(val); setPage(1); }}
+          onChange={val => setBrand(val)}
           showClearButton={!!brand}
-          onClear={() => { setBrand(""); setPage(1); }}
+          onClear={() => setBrand("")}
         >
           <option value="">{isBn ? "সব ব্র্যান্ড" : "All brands"}</option>
           {brands.map(b => (

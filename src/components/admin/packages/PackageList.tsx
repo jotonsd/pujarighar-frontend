@@ -16,16 +16,16 @@ import { Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { hasPermission } from "@/utils/permissions";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 export default function PackageList() {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
   const isAdmin = useAuthStore(s => hasPermission(s.user, 'packages', 'edit'));
-  const [page, setPage] = useState(1);
+  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
 
   const { data, isLoading, isFetching } = useGetProductsQuery({
     page,
@@ -144,7 +144,7 @@ export default function PackageList() {
         totalPages={data?.pagination?.total_pages ?? 1}
         totalRecords={data?.pagination?.total}
         currentPage={page}
-        onPageChange={setPage}
+        onPageChange={p => setFilters({ page: p })}
         exportFilename="packages"
         emptyMessage={locale === "bn" ? "কোনো প্যাকেজ নেই" : "No packages yet"}
         quickActions={isAdmin ? [

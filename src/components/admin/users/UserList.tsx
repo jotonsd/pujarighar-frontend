@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Pencil, Trash2 } from 'lucide-react'
+import { useUrlFilters } from '@/hooks/useUrlFilters'
 import Badge from '@/components/ui/Badge'
 import ToggleSwitch from '@/components/ui/forms/ToggleSwitch'
 import PageHeader from '@/components/ui/PageHeader'
@@ -36,11 +37,11 @@ export default function UserList() {
   const t      = useTranslations()
   const locale = useLocale()
   const isBn   = locale === 'bn'
-  const [page, setPage]     = useState(1)
-  const [limit, setLimit]   = useState(10)
-  const [role, setRole]     = useState('')
-  const [search, setSearch] = useState('')
-  const [registeredVia, setRegisteredVia] = useState('')
+  const [filters, setFilters] = useUrlFilters({ page: 1, limit: 10, role: '', search: '', registered_via: '' })
+  const { page, limit, role, search, registered_via: registeredVia } = filters
+  const setSearch       = (v: string) => setFilters({ search: v, page: 1 })
+  const setRole         = (v: string) => setFilters({ role: v, page: 1 })
+  const setRegisteredVia = (v: string) => setFilters({ registered_via: v, page: 1 })
 
   const currentUser   = useAuthStore(s => s.user)
   const currentUserId = currentUser?.id
@@ -142,17 +143,17 @@ export default function UserList() {
       <div className="flex gap-3 mb-4 flex-wrap items-center">
         <div className="w-64">
           <FloatingInput label={t('common.search')} value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }} />
+            onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="w-48">
-          <FloatingSelect label="Role" value={role} onChange={val => { setRole(val); setPage(1) }}>
+          <FloatingSelect label="Role" value={role} onChange={val => setRole(val)}>
             <option value="">{t('common.all')}</option>
             {roles.map(r => <option key={r.id} value={r.id}>{isBn ? r.name_bn : r.name_en}</option>)}
           </FloatingSelect>
         </div>
         <div className="w-48">
           <FloatingSelect label={locale === 'bn' ? 'প্ল্যাটফর্ম' : 'Platform'} value={registeredVia}
-            onChange={val => { setRegisteredVia(val); setPage(1) }}>
+            onChange={val => setRegisteredVia(val)}>
             <option value="">{t('common.all')}</option>
             <option value="MOBILE_APP">{locale === 'bn' ? 'অ্যাপ' : 'Mobile App'}</option>
             <option value="WEBSITE">{locale === 'bn' ? 'ওয়েবসাইট' : 'Website'}</option>
@@ -174,8 +175,8 @@ export default function UserList() {
 
       <ReusableTable data={data?.data ?? []} columns={columns} keyExtractor={u => u.id}
         isLoading={isLoading || isFetching} totalPages={data?.pagination?.total_pages ?? 1}
-        totalRecords={data?.pagination?.total} currentPage={page} onPageChange={setPage}
-        limit={limit} onLimitChange={l => { setLimit(l); setPage(1) }}
+        totalRecords={data?.pagination?.total} currentPage={page} onPageChange={p => setFilters({ page: p })}
+        limit={limit} onLimitChange={l => setFilters({ limit: l, page: 1 })}
         exportFilename="users" emptyMessage={locale === 'bn' ? 'কোনো ব্যবহারকারী নেই' : 'No users found'}
         quickActions={[
           {

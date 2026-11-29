@@ -15,6 +15,7 @@ import { formatAmount } from "@/utils/format";
 import { Plus, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 
 const REF_TYPES = [
   { value: "EXPENSE", label_bn: "খরচ", label_en: "Expense" },
@@ -356,19 +357,17 @@ export default function JournalPage() {
   const t = useTranslations("accounting");
   const locale = useLocale();
   const isBn = locale === "bn";
-  const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   // Defaults to this month — otherwise the list silently only shows the
   // first page of ALL-time entries, oldest pages easily hiding recent ones.
-  const [from, setFrom] = useState(monthStart());
-  const [to, setTo] = useState(today());
+  const [{ page, from, to }, setFilters] = useUrlFilters({ page: 1, from: monthStart(), to: today() });
 
   const { data, isLoading } = useGetJournalEntriesQuery({ page, from, to });
   const entries = data?.data ?? [];
   const totalPages = data?.pagination?.total_pages ?? 1;
 
-  const updateFrom = (v: string) => { setFrom(v); setPage(1); };
-  const updateTo = (v: string) => { setTo(v); setPage(1); };
+  const updateFrom = (v: string) => setFilters({ from: v, page: 1 });
+  const updateTo = (v: string) => setFilters({ to: v, page: 1 });
 
   // Server-computed across the FULL filtered date range (not just this
   // page) — falls back to summing the visible page only if, for some
@@ -551,14 +550,14 @@ export default function JournalPage() {
                   </span>
                   <div className="flex gap-1">
                     <button
-                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      onClick={() => setFilters({ page: Math.max(1, page - 1) })}
                       disabled={page <= 1}
                       className="px-3 py-1.5 text-xs border border-border rounded-lg disabled:opacity-40 hover:bg-surface-alt"
                     >
                       {isBn ? "পূর্ববর্তী" : "Prev"}
                     </button>
                     <button
-                      onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                      onClick={() => setFilters({ page: Math.min(totalPages, page + 1) })}
                       disabled={page >= totalPages}
                       className="px-3 py-1.5 text-xs border border-border rounded-lg disabled:opacity-40 hover:bg-surface-alt"
                     >
