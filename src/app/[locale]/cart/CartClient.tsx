@@ -30,6 +30,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useGuestCartStore } from "@/store/guestCartStore";
 import { toast } from "@/store/toastStore";
 import { formatNumber } from "@/utils/format";
+import { trackEvent } from "@/utils/gtag";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -527,6 +528,35 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
     if (cart) setItemCount(cart.item_count);
   }, [cart, setItemCount]);
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (!cart) return;
+      trackEvent("view_cart", {
+        currency: "BDT",
+        value: Number(cart.subtotal),
+        items: cart.items.map(i => ({
+          item_id: i.variant ?? i.product,
+          item_name: i.product_name_en || i.product_name_bn,
+          price: Number(i.unit_price),
+          quantity: Number(i.quantity),
+        })),
+      });
+    } else {
+      if (guestItems.length === 0) return;
+      trackEvent("view_cart", {
+        currency: "BDT",
+        value: guestItems.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0),
+        items: guestItems.map(i => ({
+          item_id: i.variant_id ?? i.product_id,
+          item_name: i.name_en || i.name_bn,
+          price: Number(i.unit_price),
+          quantity: i.quantity,
+        })),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, cart?.id, guestItems.length]);
+
   const [form, setForm] = useState<GuestForm>({
     name_bn: "",
     phone: "",
@@ -608,7 +638,19 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
     }
   }, [addresses]);
 
-  const openCheckoutFlow = () => setShowPaymentModal(true);
+  const openCheckoutFlow = () => {
+    trackEvent("begin_checkout", {
+      currency: "BDT",
+      value: Number(cart?.subtotal ?? 0),
+      items: (cart?.items ?? []).map(i => ({
+        item_id: i.variant ?? i.product,
+        item_name: i.product_name_en || i.product_name_bn,
+        price: Number(i.unit_price),
+        quantity: Number(i.quantity),
+      })),
+    });
+    setShowPaymentModal(true);
+  };
 
   const handleCreateAddress = async (data: NewAddressForm) => {
     const newAddr = await createAddress(data).unwrap();
@@ -617,6 +659,7 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
   };
 
   const handlePaymentSelect = (method: PaymentMethod) => {
+    trackEvent("add_payment_info", { payment_type: method });
     setPaymentMethod(method);
     setShowPaymentModal(false);
     setShowConfirm(true);
@@ -659,6 +702,17 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
         window.location.href = result.gateway_url;
         return;
       }
+      trackEvent("purchase", {
+        transaction_id: result.id,
+        currency: "BDT",
+        value: Number(cart?.subtotal ?? 0) - Number(cart?.discount_amount ?? 0),
+        items: (cart?.items ?? []).map(i => ({
+          item_id: i.variant ?? i.product,
+          item_name: i.product_name_en || i.product_name_bn,
+          price: Number(i.unit_price),
+          quantity: Number(i.quantity),
+        })),
+      });
       setItemCount(0);
       setShowConfirm(false);
       toast.success(t("cart.orderPlaced"));
@@ -670,6 +724,16 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
 
   const handleGuestCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    trackEvent("begin_checkout", {
+      currency: "BDT",
+      value: guestItems.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0),
+      items: guestItems.map(i => ({
+        item_id: i.variant_id ?? i.product_id,
+        item_name: i.name_en || i.name_bn,
+        price: Number(i.unit_price),
+        quantity: i.quantity,
+      })),
+    });
     setShowPaymentModal(true);
   };
 
@@ -692,6 +756,17 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
         window.location.href = result.gateway_url;
         return;
       }
+      trackEvent("purchase", {
+        transaction_id: result.order_number,
+        currency: "BDT",
+        value: guestItems.reduce((sum, i) => sum + Number(i.unit_price) * i.quantity, 0),
+        items: guestItems.map(i => ({
+          item_id: i.variant_id ?? i.product_id,
+          item_name: i.name_en || i.name_bn,
+          price: Number(i.unit_price),
+          quantity: i.quantity,
+        })),
+      });
       guestClear();
       setShowConfirm(false);
       setOrderSuccess({ number: result.order_number!, phone: form.phone });
@@ -1198,6 +1273,7 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
             locale={locale}
             productName={removeTarget.name}
             onConfirm={() => {
+              trackEvent("remove_from_cart", { items: [{ item_id: removeTarget.id, item_name: removeTarget.name }] });
               removeItem(removeTarget.id);
               setRemoveTarget(null);
             }}
@@ -1622,6 +1698,7 @@ export default function CartClient({ offerBanners }: { offerBanners?: import("re
           locale={locale}
           productName={removeTarget.name}
           onConfirm={() => {
+            trackEvent("remove_from_cart", { items: [{ item_id: removeTarget.variantId ?? removeTarget.id, item_name: removeTarget.name }] });
             guestRemove(removeTarget.id, removeTarget.variantId);
             setRemoveTarget(null);
           }}

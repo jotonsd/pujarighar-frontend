@@ -49,7 +49,7 @@ const EPOCH = "2015-01-01";
 // those spans bold + larger — the point of the card is a 10-second read, so
 // the numbers that actually matter should jump out from the surrounding
 // prose instead of blending in at the same weight/size.
-const AMOUNT_PATTERN = /৳-?[\d,]+(?:\.\d+)?/g;
+const AMOUNT_PATTERN = /৳-?[\d০-৯,]+(?:[.।][\d০-৯]+)?/g;
 function renderWithBoldAmounts(text: string) {
   const parts = text.split(AMOUNT_PATTERN);
   const amounts = text.match(AMOUNT_PATTERN) ?? [];

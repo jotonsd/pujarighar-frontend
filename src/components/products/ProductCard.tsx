@@ -11,6 +11,7 @@ import ProductBadges from "@/components/products/ProductBadges";
 import VariantSelectModal from "@/components/products/VariantSelectModal";
 import { useVariantSelection } from "@/hooks/useVariantSelection";
 import { formatAmount, formatNumber, localName } from "@/utils/format";
+import { trackEvent } from "@/utils/gtag";
 import { useTranslations } from "next-intl";
 import { Truck } from "lucide-react";
 import Image from "next/image";
@@ -131,6 +132,17 @@ export default function ProductCard({
     const originalPrice  = variant ? (variant.price_override ?? product.unit_price) : (product.original_price ?? product.unit_price);
     const stock          = variant ? Number(variant.stock_on_hand) : Number(product.stock_on_hand);
 
+    trackEvent("add_to_cart", {
+      currency: "BDT",
+      value: Number(effectivePrice) * quantity,
+      items: [{
+        item_id: variant?.id ?? product.id,
+        item_name: product.name_en || product.name_bn,
+        price: Number(effectivePrice),
+        quantity,
+      }],
+    });
+
     if (!isAuthenticated) {
       setLocalAdding(true);
       guestAddItem(
@@ -206,6 +218,9 @@ export default function ProductCard({
       <Link
         href={`/${locale}/products/${product.slug}`}
         className="block p-4 flex-1"
+        onClick={() => trackEvent("select_item", {
+          items: [{ item_id: product.id, item_name: product.name_en || product.name_bn, price: Number(product.effective_price ?? product.unit_price) }],
+        })}
       >
         <div className="relative mb-4">
           <div className="aspect-square bg-amber-50 rounded-lg overflow-hidden relative">

@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { trackEvent } from "@/utils/gtag";
 
 export default function ProductDetailClient({ id, offerBanners }: { id: string; offerBanners: ReactNode }) {
   const t = useTranslations();
@@ -51,6 +52,20 @@ export default function ProductDetailClient({ id, offerBanners }: { id: string; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.visual_attribute_type_code, selection.selected]);
 
+  useEffect(() => {
+    if (!product) return;
+    trackEvent("view_item", {
+      currency: "BDT",
+      value: Number(product.effective_price ?? product.unit_price),
+      items: [{
+        item_id: product.id,
+        item_name: product.name_en || product.name_bn,
+        price: Number(product.effective_price ?? product.unit_price),
+      }],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
+
   const handleBuyNow = async () => {
     await handleAddToCart();
     router.push(`/${locale}/cart`);
@@ -70,6 +85,16 @@ export default function ProductDetailClient({ id, offerBanners }: { id: string; 
     const effectivePrice = variant ? variant.effective_price : (product.effective_price ?? product.unit_price);
     const originalPrice  = variant ? (variant.price_override ?? product.unit_price) : (product.original_price ?? product.unit_price);
     const stock           = variant ? Number(variant.stock_on_hand) : Number(product.stock_on_hand);
+    trackEvent("add_to_cart", {
+      currency: "BDT",
+      value: Number(effectivePrice) * qty,
+      items: [{
+        item_id: variant?.id ?? product.id,
+        item_name: product.name_en || product.name_bn,
+        price: Number(effectivePrice),
+        quantity: qty,
+      }],
+    });
     if (!isAuthenticated) {
       guestAddItem({
         product_id:          product.id,

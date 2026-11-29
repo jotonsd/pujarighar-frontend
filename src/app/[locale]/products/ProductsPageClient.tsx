@@ -12,6 +12,7 @@ import { ChevronDown, PackageSearch, SlidersHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ReactNode, useEffect, useRef, useState } from "react";
+import { trackEvent } from "@/utils/gtag";
 
 const PRICE_MAX = 5000;
 
@@ -336,6 +337,9 @@ export default function ProductsPageClient({
   useEffect(() => {
     if (!data?.data) return;
     setAllProducts(prev => (page === 1 ? data.data : [...prev, ...data.data]));
+    trackEvent("view_item_list", {
+      items: data.data.map(p => ({ item_id: p.id, item_name: p.name_en || p.name_bn, price: Number(p.effective_price ?? p.unit_price) })),
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 

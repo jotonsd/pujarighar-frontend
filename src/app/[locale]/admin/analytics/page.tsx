@@ -92,6 +92,155 @@ function EmptyNote({ text }: { text: string }) {
   return <p className="text-sm text-muted text-center py-6">{text}</p>;
 }
 
+// ─── Skeleton building blocks (mirror each tab's real layout, not a flat block) ─
+function StatTilesSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {Array.from({ length: count }).map((_, i) => <Skeleton key={i} className="h-[76px] rounded-2xl" />)}
+    </div>
+  );
+}
+
+function ChartCardSkeleton({ heightClass = "h-48" }: { heightClass?: string }) {
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <Skeleton className="h-4 w-32 mb-3" />
+      <Skeleton className={`${heightClass} rounded-xl`} />
+    </div>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+          <div className="flex items-center justify-between mb-3">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-20" />
+          </div>
+          <StatTilesSkeleton />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TrafficSkeleton() {
+  return (
+    <div className="space-y-4">
+      <StatTilesSkeleton />
+      <ChartCardSkeleton heightClass="h-60" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <ChartCardSkeleton heightClass="h-48" />
+        <ChartCardSkeleton heightClass="h-48" />
+      </div>
+    </div>
+  );
+}
+
+function SeoSkeleton() {
+  return (
+    <div className="space-y-4">
+      <StatTilesSkeleton />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <ChartCardSkeleton heightClass="h-44" />
+        <ChartCardSkeleton heightClass="h-44" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <ChartCardSkeleton heightClass="h-40" />
+        <ChartCardSkeleton heightClass="h-40" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <ChartCardSkeleton heightClass="h-24" />
+        <ChartCardSkeleton heightClass="h-24" />
+      </div>
+    </div>
+  );
+}
+
+function SalesSkeleton() {
+  return (
+    <div className="space-y-4">
+      <StatTilesSkeleton />
+      <ChartCardSkeleton heightClass="h-32" />
+      <ChartCardSkeleton heightClass="h-48" />
+    </div>
+  );
+}
+
+// ─── Overview tab ────────────────────────────────────────────────────────────
+// Combines the headline numbers from GA4 (Analytics) and Search Console (SEO),
+// plus Sales — a single at-a-glance view before drilling into a specific tab.
+function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isBn: boolean; onJump: (tab: TabId) => void }) {
+  const { data: traffic, isLoading: trafficLoading } = useGetTrafficMetricsQuery({ from, to });
+  const { data: seo, isLoading: seoLoading } = useGetSeoMetricsQuery({ from, to });
+  const { data: sales, isLoading: salesLoading } = useGetSalesMetricsQuery({ from, to });
+
+  if (trafficLoading || seoLoading || salesLoading) return <OverviewSkeleton />;
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-body flex items-center gap-2">
+            <Globe2 className="w-4 h-4 text-blue-600" /> {isBn ? "অ্যানালিটিক্স (গুগল অ্যানালিটিক্স)" : "Analytics (Google Analytics)"}
+          </h3>
+          <button onClick={() => onJump("traffic")} className="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
+            {isBn ? "বিস্তারিত দেখুন →" : "View details →"}
+          </button>
+        </div>
+        {traffic ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatTile label={isBn ? "মোট সেশন" : "Sessions"} value={formatNumber(traffic.sessions_total, "en")} tone="blue" icon={MousePointerClick} />
+            <StatTile label={isBn ? "মোট ইউজার" : "Total Users"} value={formatNumber(traffic.users_total, "en")} tone="teal" icon={Users} />
+            <StatTile label={isBn ? "নতুন ইউজার" : "New Users"} value={formatNumber(traffic.new_users_total, "en")} tone="violet" icon={UserPlus} />
+            <StatTile label={isBn ? "ফিরে আসা ইউজার" : "Returning Users"} value={formatNumber(traffic.returning_users_total, "en")} tone="orange" icon={UserCheck} />
+          </div>
+        ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
+      </div>
+
+      <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-body flex items-center gap-2">
+            <Search className="w-4 h-4 text-teal-700" /> {isBn ? "এসইও (সার্চ কনসোল)" : "SEO (Search Console)"}
+          </h3>
+          <button onClick={() => onJump("seo")} className="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
+            {isBn ? "বিস্তারিত দেখুন →" : "View details →"}
+          </button>
+        </div>
+        {seo ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatTile label={isBn ? "ক্লিক" : "Clicks"} value={formatNumber(seo.clicks_total, "en")} tone="blue" icon={MousePointerClick} />
+            <StatTile label={isBn ? "ইমপ্রেশন" : "Impressions"} value={formatNumber(seo.impressions_total, "en")} tone="teal" icon={Eye} />
+            <StatTile label="CTR" value={`${seo.ctr_total}%`} tone="violet" icon={Percent} />
+            <StatTile label={isBn ? "গড় পজিশন" : "Avg Position"} value={`${seo.avg_position}`} tone="orange" icon={ListOrdered} />
+          </div>
+        ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
+      </div>
+
+      <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-body flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-amber-700" /> {isBn ? "বিক্রয়" : "Sales"}
+          </h3>
+          <button onClick={() => onJump("sales")} className="text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline">
+            {isBn ? "বিস্তারিত দেখুন →" : "View details →"}
+          </button>
+        </div>
+        {sales ? (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatTile label={isBn ? "আয়" : "Revenue"} value={formatAmount(sales.revenue, "en", 0)} tone="teal" icon={Wallet} />
+            <StatTile label={isBn ? "গড় অর্ডার মূল্য" : "Avg Order Value"} value={formatAmount(sales.average_order_value, "en", 0)} tone="blue" icon={Receipt} />
+            <StatTile label={isBn ? "কনভার্সন রেট" : "Conversion Rate"} value={`${sales.conversion_rate}%`} tone="violet" icon={Percent} />
+            <StatTile label={isBn ? "কার্ট ছাড়ার হার" : "Cart Abandonment"} value={`${sales.cart_abandonment_rate}%`} tone="orange" icon={ShoppingCart} />
+          </div>
+        ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
+      </div>
+    </div>
+  );
+}
+
 // ─── Traffic tab ─────────────────────────────────────────────────────────────
 // Fixed categorical order (never cycled/reassigned by rank) — last slot is reserved
 // for the "Other" bucket regardless of how many real countries precede it.
@@ -100,7 +249,7 @@ const COUNTRY_COLORS = ["#2a78d6", "#1baf7a", "#4a3aa7", "#eb6834", "#e87ba4", "
 function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
   const { data, isLoading } = useGetTrafficMetricsQuery({ from, to });
 
-  if (isLoading) return <Skeleton className="h-80 rounded-2xl" />;
+  if (isLoading) return <TrafficSkeleton />;
   if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
 
   const chartData = data.daily.map(d => ({
@@ -200,7 +349,7 @@ function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolea
 function SalesTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
   const { data, isLoading } = useGetSalesMetricsQuery({ from, to });
 
-  if (isLoading) return <Skeleton className="h-80 rounded-2xl" />;
+  if (isLoading) return <SalesSkeleton />;
   if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
 
   const funnel = [
@@ -415,7 +564,7 @@ function PagespeedSeoCards({ isBn }: { isBn: boolean }) {
 function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
   const { data, isLoading } = useGetSeoMetricsQuery({ from, to });
 
-  if (isLoading) return <Skeleton className="h-80 rounded-2xl" />;
+  if (isLoading) return <SeoSkeleton />;
   if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
 
   const clicksData = data.daily.map(d => ({ date: fmtDate(d.date, isBn), value: d.clicks }));
@@ -610,7 +759,7 @@ function PickerCard({ isBn }: { isBn: boolean }) {
 }
 
 // ─── Main page ───────────────────────────────────────────────────────────────
-type TabId = "traffic" | "sales" | "seo";
+type TabId = "overview" | "traffic" | "seo" | "sales";
 
 export default function AnalyticsPage() {
   const locale = useLocale();
@@ -620,7 +769,7 @@ export default function AnalyticsPage() {
 
   const { data: status, isLoading: statusLoading } = useGetGoogleStatusQuery();
   const [disconnect] = useDisconnectGoogleMutation();
-  const [active, setActive] = useState<TabId>("traffic");
+  const [active, setActive] = useState<TabId>("overview");
   const [from, setFrom] = useState(daysAgoIso(29));
   const [to, setTo] = useState(todayIso());
 
@@ -646,9 +795,10 @@ export default function AnalyticsPage() {
   };
 
   const TABS: { id: TabId; icon: React.ReactNode; label_bn: string; label_en: string }[] = useMemo(() => [
-    { id: "traffic", icon: <Globe2 className="w-4 h-4" />, label_bn: "ট্রাফিক", label_en: "Traffic" },
-    { id: "sales", icon: <TrendingUp className="w-4 h-4" />, label_bn: "বিক্রয়", label_en: "Sales" },
+    { id: "overview", icon: <BarChart3 className="w-4 h-4" />, label_bn: "ওভারভিউ", label_en: "Overview" },
+    { id: "traffic", icon: <Globe2 className="w-4 h-4" />, label_bn: "অ্যানালিটিক্স", label_en: "Analytics" },
     { id: "seo", icon: <Search className="w-4 h-4" />, label_bn: "এসইও", label_en: "SEO" },
+    { id: "sales", icon: <TrendingUp className="w-4 h-4" />, label_bn: "বিক্রয়", label_en: "Sales" },
   ], []);
 
   return (
@@ -696,9 +846,10 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
+          {active === "overview" && <OverviewTab from={from} to={to} isBn={isBn} onJump={setActive} />}
           {active === "traffic" && <TrafficTab from={from} to={to} isBn={isBn} />}
-          {active === "sales" && <SalesTab from={from} to={to} isBn={isBn} />}
           {active === "seo" && <SeoTab from={from} to={to} isBn={isBn} />}
+          {active === "sales" && <SalesTab from={from} to={to} isBn={isBn} />}
         </>
       )}
     </div>
