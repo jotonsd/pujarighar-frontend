@@ -845,7 +845,7 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
               ))}
             </LineChart>
           </ResponsiveContainer>
-          <p className="text-xs text-muted mt-2">{isBn ? "নিচের দিকে = ভালো র‍্যাঙ্ক (পজিশন #১ সবার উপরে)" : "Lower = better rank (position #1 is at the top)"}</p>
+          <p className="text-xs text-muted mt-2">{isBn ? "পজিশন সংখ্যা যত কম, র‍্যাঙ্ক তত ভালো — তাই #১ (সবচেয়ে ভালো) গ্রাফের উপরে দেখানো হয়েছে" : "A lower position number is a better rank, so #1 (the best) is shown at the top of the chart"}</p>
         </div>
       )}
 
