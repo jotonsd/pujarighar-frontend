@@ -151,6 +151,28 @@ export interface PagespeedSeo {
   desktop: PagespeedResult
 }
 
+export interface RealtimeActivePage {
+  page: string
+  active_users: number
+}
+
+export interface RealtimeEvent {
+  event: string
+  count: number
+}
+
+export interface RealtimeDevice {
+  device: string
+  active_users: number
+}
+
+export interface RealtimeMetrics {
+  active_users: number
+  top_active_pages: RealtimeActivePage[]
+  recent_events: RealtimeEvent[]
+  device_breakdown: RealtimeDevice[]
+}
+
 export const analyticsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
 
@@ -185,6 +207,11 @@ export const analyticsApi = baseApi.injectEndpoints({
       query: ({ from, to }) => `/api/analytics/traffic/?from=${from}&to=${to}`,
       transformResponse: (res: { data: TrafficMetrics }) => res.data,
       providesTags: ['GoogleAnalytics'],
+    }),
+
+    getRealtimeMetrics: build.query<RealtimeMetrics, void>({
+      query: () => '/api/analytics/realtime/',
+      transformResponse: (res: { data: RealtimeMetrics }) => res.data,
     }),
 
     getSalesMetrics: build.query<SalesMetrics, DateRangeParams>({
@@ -222,6 +249,7 @@ export const {
   useSelectGooglePropertyMutation,
   useDisconnectGoogleMutation,
   useGetTrafficMetricsQuery,
+  useGetRealtimeMetricsQuery,
   useGetSalesMetricsQuery,
   useGetSeoMetricsQuery,
   useGetPagespeedSeoQuery,

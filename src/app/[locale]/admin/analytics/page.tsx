@@ -6,6 +6,7 @@ import {
   useGetGooglePropertiesQuery,
   useGetGoogleStatusQuery,
   useGetPagespeedSeoQuery,
+  useGetRealtimeMetricsQuery,
   useGetSalesMetricsQuery,
   useGetSeoMetricsQuery,
   useGetTrafficMetricsQuery,
@@ -20,7 +21,7 @@ import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
 import {
   BarChart3, CheckCircle2, Eye, Globe2, LinkIcon, ListOrdered, LucideIcon, Monitor,
-  MousePointerClick, Percent, Receipt, RefreshCw, Search, ShoppingCart, Smartphone,
+  MousePointerClick, Percent, Radio, Receipt, RefreshCw, Search, ShoppingCart, Smartphone,
   TrendingUp, Unplug, UserCheck, UserPlus, Users, Wallet,
 } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -169,6 +170,74 @@ function SalesSkeleton() {
   );
 }
 
+// ─── Live Now card (GA4 Realtime API — last ~30 min, polled every 15s) ──────
+function LiveNowCard({ isBn }: { isBn: boolean }) {
+  const { data, isLoading, isFetching } = useGetRealtimeMetricsQuery(undefined, {
+    pollingInterval: 15000,
+  });
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-sm font-bold text-body flex items-center gap-2">
+          <span className="relative flex w-2.5 h-2.5">
+            <span className={`absolute inline-flex h-full w-full rounded-full bg-red-500 ${isFetching ? "animate-ping" : ""} opacity-75`} />
+            <span className="relative inline-flex w-2.5 h-2.5 rounded-full bg-red-500" />
+          </span>
+          <Radio className="w-4 h-4 text-red-600" /> {isBn ? "লাইভ এখন" : "Live Now"}
+        </h3>
+        <span className="text-xs text-muted">{isBn ? "প্রতি ১৫ সেকেন্ডে রিফ্রেশ হয়" : "Refreshes every 15s"}</span>
+      </div>
+
+      {isLoading ? (
+        <StatTilesSkeleton count={1} />
+      ) : !data ? (
+        <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="bg-red-600 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm">
+              <Users className="w-5 h-5 text-red-600" strokeWidth={2} />
+            </div>
+            <div>
+              <p className="text-xs text-white/80 mb-1">{isBn ? "এই মুহূর্তে সক্রিয় ইউজার" : "Active Users Right Now"}</p>
+              <p className="text-2xl font-bold leading-tight text-white">{formatNumber(data.active_users, "en")}</p>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-muted mb-2">{isBn ? "সক্রিয় পেজ" : "Active Pages"}</p>
+            {data.top_active_pages.length > 0 ? (
+              <div className="space-y-1.5">
+                {data.top_active_pages.slice(0, 5).map((p, i) => (
+                  <div key={i} className="flex items-center justify-between text-xs gap-2">
+                    <span className="truncate text-muted">{p.page}</span>
+                    <span className="font-semibold text-body shrink-0">{formatNumber(p.active_users, "en")}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-muted">{isBn ? "কোনো সক্রিয় পেজ নেই" : "No active pages"}</p>}
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-muted mb-2">{isBn ? "সাম্প্রতিক ইভেন্ট (৩০ মিনিট)" : "Recent Events (30 min)"}</p>
+            {data.recent_events.length > 0 ? (
+              <div className="space-y-1.5">
+                {data.recent_events.slice(0, 5).map((e, i) => (
+                  <div key={i} className="flex items-center justify-between text-xs gap-2">
+                    <span className="truncate text-muted">{e.event}</span>
+                    <span className="font-semibold text-body shrink-0">{formatNumber(e.count, "en")}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-muted">{isBn ? "কোনো ইভেন্ট নেই" : "No events"}</p>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Overview tab ────────────────────────────────────────────────────────────
 // Combines the headline numbers from GA4 (Analytics) and Search Console (SEO),
 // plus Sales — a single at-a-glance view before drilling into a specific tab.
@@ -181,6 +250,8 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
 
   return (
     <div className="space-y-4">
+      <LiveNowCard isBn={isBn} />
+
       <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-bold text-body flex items-center gap-2">
