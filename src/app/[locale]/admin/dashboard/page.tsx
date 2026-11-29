@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { ReactNode, useMemo, useState } from "react";
 import {
   CartesianGrid, Legend, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -44,6 +44,22 @@ const PRESET_LABELS: Record<DatePreset, { bn: string; en: string }> = {
 // "All" preset instead of leaving `from` unset, since an unset `from` would
 // make the backend fall back to its own "this calendar month" default.
 const EPOCH = "2015-01-01";
+
+// Splits an AI summary string on ৳ amounts (e.g. "৳45,000") and renders
+// those spans bold + larger — the point of the card is a 10-second read, so
+// the numbers that actually matter should jump out from the surrounding
+// prose instead of blending in at the same weight/size.
+const AMOUNT_PATTERN = /৳-?[\d,]+(?:\.\d+)?/g;
+function renderWithBoldAmounts(text: string) {
+  const parts = text.split(AMOUNT_PATTERN);
+  const amounts = text.match(AMOUNT_PATTERN) ?? [];
+  const nodes: ReactNode[] = [];
+  parts.forEach((part, i) => {
+    nodes.push(part);
+    if (amounts[i]) nodes.push(<strong key={i} className="font-bold text-base">{amounts[i]}</strong>);
+  });
+  return nodes;
+}
 
 function fmtISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -378,7 +394,7 @@ export default function DashboardPage() {
             {isBn ? "সামারি তৈরি করা যায়নি। আবার চেষ্টা করুন।" : "Couldn't generate a summary. Please try again."}
           </p>
         ) : aiSummary ? (
-          <p className="text-sm text-white/90 leading-relaxed">{aiSummary}</p>
+          <p className="text-sm text-white/90 leading-relaxed">{renderWithBoldAmounts(aiSummary)}</p>
         ) : (
           <p className="text-sm text-white/70">
             {isBn
