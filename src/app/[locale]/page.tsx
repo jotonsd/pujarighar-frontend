@@ -1,6 +1,7 @@
 import AppPromoBanner from "@/components/layout/AppPromoBanner";
 import HeroSlider from "@/components/home/HeroSlider";
 import HomeCategoryProducts from "@/components/home/HomeCategoryProducts";
+import HomeDiscountedProducts, { getDiscountedProducts } from "@/components/home/HomeDiscountedProducts";
 import HomeNewArrivals from "@/components/home/HomeNewArrivals";
 import HomePackages from "@/components/home/HomePackages";
 import RecommendedForYou from "@/components/home/RecommendedForYou";
@@ -70,6 +71,14 @@ export default async function HomePage({ params }: Props) {
   const locale = params.locale;
   setRequestLocale(locale);
 
+  // A big enough discount rail (more than one full row) is worth leading
+  // with — bumped ahead of "Recommended for you"/the offer banners when
+  // there's more discounted stock than that; otherwise it's not worth
+  // reordering the page for a half-empty row, so the layout stays as-is
+  // (no discount section).
+  const { total: discountCount } = await getDiscountedProducts();
+  const leadWithDiscounts = discountCount > 6;
+
   const features = [
     {
       icon: BadgeCheck,
@@ -105,6 +114,10 @@ export default async function HomePage({ params }: Props) {
 
       {/* New Arrivals — products tagged 'new' */}
       <HomeNewArrivals />
+
+      {/* Discounted products — only leads when there's more than a full
+          row's worth of them (see leadWithDiscounts above) */}
+      {leadWithDiscounts && <HomeDiscountedProducts />}
 
       {/* Recommended for you — personalized by view/search history */}
       <RecommendedForYou />
