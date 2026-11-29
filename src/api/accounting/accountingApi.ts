@@ -33,7 +33,7 @@ interface TrialBalanceRow {
   debit: string
   credit: string
 }
-interface ProfitLossData {
+export interface ProfitLossData {
   revenue: string
   expense: string
   net_profit: string

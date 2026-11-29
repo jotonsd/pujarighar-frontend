@@ -1,4 +1,5 @@
 import { baseApi } from '@/api/baseApi'
+import { ProfitLossData } from '@/api/accounting/accountingApi'
 
 export interface PurchaseReportRow {
   id: string
@@ -133,6 +134,16 @@ export const reportsApi = baseApi.injectEndpoints({
       transformResponse: (res: { data: SalesReport }) => res.data,
       providesTags: ['Orders'],
     }),
+    getNetProfitReport: build.query<ProfitLossData, { from?: string; to?: string }>({
+      query: ({ from = '', to = '' } = {}) => {
+        const p = new URLSearchParams()
+        if (from) p.set('from', from)
+        if (to)   p.set('to', to)
+        return `/api/reports/net-profit/?${p}`
+      },
+      transformResponse: (res: { data: ProfitLossData }) => res.data,
+      providesTags: ['JournalEntries'],
+    }),
     getCartReport: build.query<CartReport, CartReportParams | void>({
       query: ({ search = '' }: CartReportParams = {}) => {
         const p = new URLSearchParams()
@@ -167,6 +178,7 @@ export const reportsApi = baseApi.injectEndpoints({
 
 export const {
   useGetSalesReportQuery,
+  useGetNetProfitReportQuery,
   useGetCartReportQuery,
   useGetPurchaseReportQuery,
   useGetSupplierReturnReportQuery,
