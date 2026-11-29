@@ -837,7 +837,7 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
             >
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
               <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
-              <YAxis reversed tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={28} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={28} />
               <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
               <Legend wrapperStyle={{ fontSize: "11px" }} />
               {data.keyword_position_history.map((kw, i) => (
@@ -845,7 +845,7 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
               ))}
             </LineChart>
           </ResponsiveContainer>
-          <p className="text-xs text-muted mt-2">{isBn ? "পজিশন সংখ্যা যত কম, র‍্যাঙ্ক তত ভালো — তাই #১ (সবচেয়ে ভালো) গ্রাফের উপরে দেখানো হয়েছে" : "A lower position number is a better rank, so #1 (the best) is shown at the top of the chart"}</p>
+          <p className="text-xs text-muted mt-2">{isBn ? "পজিশন সংখ্যা যত কম, র‍্যাঙ্ক তত ভালো — তাই #১ (সবচেয়ে ভালো) গ্রাফের নিচে দেখানো হয়েছে" : "A lower position number is a better rank, so #1 (the best) is shown near the bottom of the chart"}</p>
         </div>
       )}
 
