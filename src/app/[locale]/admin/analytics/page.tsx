@@ -7,6 +7,8 @@ import {
   useGetGoogleStatusQuery,
   useGetPagespeedSeoQuery,
   useGetRealtimeMetricsQuery,
+  useGetAiCitationCheckQuery,
+  useRefreshAiCitationCheckMutation,
   useGetSalesMetricsQuery,
   useGetSeoMetricsQuery,
   useGetTrafficMetricsQuery,
@@ -14,13 +16,21 @@ import {
   useRefreshPagespeedSeoMutation,
   useSelectGooglePropertyMutation,
 } from "@/api/analytics/analyticsApi";
+import {
+  useGetCodVsPrepaidReportQuery,
+  useGetCourierFulfillmentReportQuery,
+  useGetPaymentGatewayFailureReportQuery,
+  useGetPromoMarginReportQuery,
+  useGetRepeatPurchaseReportQuery,
+  useGetStockoutFrequencyReportQuery,
+} from "@/api/reports/reportsApi";
 import PageHeader from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
 import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
 import {
-  BarChart3, CheckCircle2, Eye, Globe2, LinkIcon, ListOrdered, LucideIcon, Monitor,
+  BarChart3, CheckCircle2, ClipboardList, Eye, Globe2, LinkIcon, ListOrdered, LucideIcon, Monitor,
   MousePointerClick, Percent, Radio, Receipt, RefreshCw, Search, ShoppingCart, Smartphone,
   TrendingUp, Unplug, UserCheck, UserPlus, Users, Wallet,
 } from "lucide-react";
@@ -424,6 +434,8 @@ function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolea
   const maxSourceSessions = Math.max(...data.top_traffic_sources.map(s => s.sessions), 1);
   const countryBreakdown = data.country_breakdown ?? [];
   const countryTotal = countryBreakdown.reduce((sum, c) => sum + c.sessions, 0);
+  const deviceBreakdown = data.device_breakdown ?? [];
+  const maxDeviceSessions = Math.max(...deviceBreakdown.map(d => d.sessions), 1);
 
   return (
     <div className="space-y-4">
@@ -432,6 +444,12 @@ function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolea
         <StatTile label={isBn ? "মোট ইউজার" : "Total Users"} value={formatNumber(data.users_total, "en")} tone="teal" icon={Users} />
         <StatTile label={isBn ? "নতুন ইউজার" : "New Users"} value={formatNumber(data.new_users_total, "en")} tone="violet" icon={UserPlus} />
         <StatTile label={isBn ? "ফিরে আসা ইউজার" : "Returning Users"} value={formatNumber(data.returning_users_total, "en")} tone="orange" icon={UserCheck} />
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <StatTile label={isBn ? "এনগেজমেন্ট রেট" : "Engagement Rate"} value={`${data.engagement_rate}%`} tone="teal" icon={Percent} />
+        <StatTile label={isBn ? "বাউন্স রেট" : "Bounce Rate"} value={`${data.bounce_rate}%`} tone="orange" icon={Percent} />
+        <StatTile label={isBn ? "গড় সেশন সময়" : "Avg Session Duration"} value={`${Math.round(data.avg_session_duration_seconds)}s`} tone="blue" icon={MousePointerClick} />
       </div>
 
       <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
@@ -450,7 +468,7 @@ function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolea
         ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
           <h3 className="text-sm font-bold text-body mb-3">{isBn ? "শীর্ষ ট্রাফিক সোর্স" : "Top Traffic Sources"}</h3>
           {data.top_traffic_sources.length > 0 ? (
@@ -503,6 +521,13 @@ function TrafficTab({ from, to, isBn }: { from: string; to: string; isBn: boolea
               </div>
             </div>
           ) : <EmptyNote text={isBn ? "কোনো দেশের ডেটা নেই" : "No country data yet"} />}
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+          <h3 className="text-sm font-bold text-body mb-3">{isBn ? "ডিভাইস অনুযায়ী সেশন" : "Sessions by Device"}</h3>
+          {deviceBreakdown.length > 0 ? (
+            <RankedBars rows={deviceBreakdown.map(d => ({ label: d.device, value: d.sessions }))} max={maxDeviceSessions} colorClass="bg-violet-600" />
+          ) : <EmptyNote text={isBn ? "কোনো ডিভাইস ডেটা নেই" : "No device data yet"} />}
         </div>
       </div>
     </div>
@@ -792,6 +817,38 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
         </div>
       </div>
 
+      {data.keyword_position_history.length > 0 && (
+        <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+          <h3 className="text-sm font-bold text-body mb-3">{isBn ? "কীওয়ার্ড পজিশন প্রবণতা (শীর্ষ ৫)" : "Keyword Position Trend (Top 5)"}</h3>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart
+              data={(() => {
+                const byDate: Record<string, Record<string, number>> = {};
+                data.keyword_position_history.forEach(kw => {
+                  kw.daily.forEach(d => {
+                    const key = fmtDate(d.date, isBn);
+                    byDate[key] = byDate[key] ?? { date: key } as unknown as Record<string, number>;
+                    byDate[key][kw.query] = d.position;
+                  });
+                });
+                return Object.values(byDate);
+              })()}
+              margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+              <YAxis reversed tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={28} />
+              <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
+              <Legend wrapperStyle={{ fontSize: "11px" }} />
+              {data.keyword_position_history.map((kw, i) => (
+                <Line key={kw.query} type="monotone" dataKey={kw.query} stroke={COUNTRY_COLORS[i % COUNTRY_COLORS.length]} strokeWidth={2} dot={false} connectNulls />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-muted mt-2">{isBn ? "নিচের দিকে = ভালো র‍্যাঙ্ক (পজিশন #১ সবার উপরে)" : "Lower = better rank (position #1 is at the top)"}</p>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
           <h3 className="text-sm font-bold text-body mb-1">{isBn ? "সার্চে দৃশ্যমান পেজ (ইনডেক্স অনুমান)" : "Pages Visible in Search (indexing proxy)"}</h3>
@@ -836,6 +893,70 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
       </div>
 
       <PagespeedSeoCards isBn={isBn} />
+      <AiCitationCard isBn={isBn} />
+    </div>
+  );
+}
+
+// ─── AI visibility (does Gemini even mention us?) ──────────────────────────
+function AiCitationCard({ isBn }: { isBn: boolean }) {
+  const { data, isLoading } = useGetAiCitationCheckQuery();
+  const [refresh, { isLoading: isRefreshing }] = useRefreshAiCitationCheckMutation();
+
+  const handleRefresh = async () => {
+    try {
+      await refresh().unwrap();
+    } catch {
+      toast.error(isBn ? "চেক করা যায়নি" : "Check failed");
+    }
+  };
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <div>
+          <h3 className="text-sm font-bold text-body">{isBn ? "এআই দৃশ্যমানতা (Gemini)" : "AI Visibility (Gemini)"}</h3>
+          <p className="text-xs text-muted mt-0.5">
+            {isBn ? "ক্রেতারা যেমন প্রশ্ন করতে পারে তেমন কয়েকটি প্রশ্নে Gemini পূজারীঘরের নাম উল্লেখ করে কিনা" : "Whether Gemini mentions PujariGhar when asked realistic shopper questions"}
+          </p>
+        </div>
+        <button
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-alt text-muted border border-border hover:bg-border transition-colors disabled:opacity-50"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+          {isRefreshing ? (isBn ? "চেক হচ্ছে..." : "Checking...") : (isBn ? "এখনই চেক করুন" : "Check Now")}
+        </button>
+      </div>
+
+      {isLoading ? (
+        <Skeleton className="h-32 rounded-2xl" />
+      ) : !data ? (
+        <EmptyNote text={isBn ? "এখনো চেক করা হয়নি — \"এখনই চেক করুন\" চাপুন" : "Not checked yet — click \"Check Now\""} />
+      ) : (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <StatTile label={isBn ? "উল্লেখ পাওয়া গেছে" : "Mentioned In"} value={`${data.cited_count} / ${data.total_prompts}`} tone={data.cited_count > 0 ? "teal" : "orange"} />
+            <StatTile label={isBn ? "উল্লেখ হার" : "Citation Rate"} value={`${data.citation_rate}%`} tone="violet" />
+          </div>
+          <div className="space-y-2">
+            {data.results.map(r => (
+              <div key={r.key} className="flex items-start gap-2 py-2 border-b last:border-0 text-sm">
+                {r.cited ? (
+                  <CheckCircle2 className="w-4 h-4 text-green-600 shrink-0 mt-0.5" />
+                ) : (
+                  <span className="w-4 h-4 rounded-full border-2 border-muted shrink-0 mt-0.5" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-body">{r.prompt}</p>
+                  <p className="text-xs text-muted mt-0.5">{r.cited ? (isBn ? "উল্লেখ করা হয়েছে" : "Mentioned") : (isBn ? "উল্লেখ করা হয়নি" : "Not mentioned")}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -922,8 +1043,222 @@ function PickerCard({ isBn }: { isBn: boolean }) {
   );
 }
 
+// ─── Operations tab (own database — repeat purchase/LTV, stock-outs,
+// courier fulfillment, COD vs prepaid, promo margin, payment failures) ─────
+function StatCard({ label, value, tone = "gray" }: { label: string; value: string; tone?: "teal" | "amber" | "red" | "blue" | "gray" }) {
+  const toneClass = {
+    teal: "bg-teal-700", amber: "bg-amber-700", red: "bg-red-600", blue: "bg-blue-600", gray: "bg-gray-600",
+  }[tone];
+  return (
+    <div className={`${toneClass} rounded-2xl p-4 shadow-sm`}>
+      <p className="text-xs text-white/80 mb-1">{label}</p>
+      <p className="text-xl font-bold text-white">{value}</p>
+    </div>
+  );
+}
+
+type OpsSubTabId = "repeat" | "stockout" | "courier" | "cod" | "promo" | "gateway";
+
+function RepeatPurchaseTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetRepeatPurchaseReportQuery({ from, to });
+  const locale = useLocale();
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard label={isBn ? "মোট গ্রাহক" : "Total Customers"} value={formatNumber(data.total_customers, "en")} tone="blue" />
+        <StatCard label={isBn ? "পুনরায় ক্রয়কারী" : "Repeat Customers"} value={formatNumber(data.repeat_customers, "en")} tone="teal" />
+        <StatCard label={isBn ? "রিপিট রেট" : "Repeat Rate"} value={`${data.repeat_rate}%`} tone="amber" />
+        <StatCard label={isBn ? "গড় লাইফটাইম ভ্যালু" : "Average LTV"} value={formatAmount(data.average_ltv, "en", 0)} tone="gray" />
+      </div>
+      <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+        <h3 className="text-sm font-bold text-body mb-3">{isBn ? "শীর্ষ গ্রাহক (জীবনকাল মূল্য অনুযায়ী)" : "Top Customers (by lifetime value)"}</h3>
+        {data.top_customers.length > 0 ? (
+          <div className="space-y-2">
+            {data.top_customers.map(c => (
+              <div key={c.customer_id} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+                <span className="text-body">{isBn ? c.name_bn || c.name_en : c.name_en || c.name_bn}</span>
+                <span className="text-muted">{c.order_count} {isBn ? "অর্ডার" : "orders"}</span>
+                <span className="font-bold text-body">{formatAmount(c.total_spend, locale, 0)}</span>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+      </div>
+    </div>
+  );
+}
+
+function StockoutTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetStockoutFrequencyReportQuery({ from, to });
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard label={isBn ? "মোট স্টকআউট ঘটনা" : "Total Stock-out Events"} value={formatNumber(data.total_stockout_events, "en")} tone="red" />
+        <StatCard label={isBn ? "প্রভাবিত পণ্য" : "Affected Products"} value={formatNumber(data.affected_products, "en")} tone="amber" />
+      </div>
+      <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+        <h3 className="text-sm font-bold text-body mb-3">{isBn ? "সবচেয়ে বেশি স্টকআউট হওয়া পণ্য" : "Most Frequently Stocked-out Products"}</h3>
+        {data.top_products.length > 0 ? (
+          <div className="space-y-2">
+            {data.top_products.map(p => (
+              <div key={`${p.product_id}-${p.variant_id ?? ""}`} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+                <span className="text-body">{isBn ? p.name_bn : p.name_en}</span>
+                <span className="font-bold text-body">{p.count} {isBn ? "বার" : "times"}</span>
+              </div>
+            ))}
+          </div>
+        ) : <EmptyNote text={isBn ? "কোনো স্টকআউট ঘটনা নেই" : "No stock-out events"} />}
+      </div>
+    </div>
+  );
+}
+
+function OpsCourierTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetCourierFulfillmentReportQuery({ from, to });
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <h3 className="text-sm font-bold text-body mb-3">{isBn ? "কুরিয়ার অনুযায়ী ডেলিভারি সময়" : "Fulfillment Time by Courier"}</h3>
+      {data.providers.length > 0 ? (
+        <div className="space-y-3">
+          {data.providers.map(p => (
+            <div key={p.provider_code} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+              <span className="text-body font-medium">{p.provider}</span>
+              <span className="text-muted">{p.assigned} {isBn ? "নির্ধারিত" : "assigned"} · {p.delivered} {isBn ? "ডেলিভারি" : "delivered"} ({p.delivery_rate}%)</span>
+              <span className="font-bold text-body">{p.average_hours !== null ? `${p.average_hours} ${isBn ? "ঘণ্টা" : "hrs"}` : "—"}</span>
+            </div>
+          ))}
+        </div>
+      ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+    </div>
+  );
+}
+
+function CodVsPrepaidTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetCodVsPrepaidReportQuery({ from, to });
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  const rows = [
+    { label: isBn ? "ক্যাশ অন ডেলিভারি (COD)" : "Cash on Delivery (COD)", bucket: data.cod },
+    { label: isBn ? "প্রিপেইড" : "Prepaid", bucket: data.prepaid },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {rows.map(({ label, bucket }) => (
+        <div key={label} className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+          <h3 className="text-sm font-bold text-body mb-3">{label}</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between"><span className="text-muted">{isBn ? "মোট অর্ডার" : "Total Orders"}</span><span className="font-bold text-body">{formatNumber(bucket.total_orders, "en")}</span></div>
+            <div className="flex justify-between"><span className="text-muted">{isBn ? "বাতিল" : "Cancelled"}</span><span className="font-bold text-body">{bucket.cancelled} ({bucket.cancellation_rate}%)</span></div>
+            <div className="flex justify-between"><span className="text-muted">{isBn ? "ফেরত" : "Returned"}</span><span className="font-bold text-body">{bucket.returned} ({bucket.return_rate}%)</span></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PromoMarginTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetPromoMarginReportQuery({ from, to });
+  const locale = useLocale();
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <h3 className="text-sm font-bold text-body mb-1">{isBn ? "প্রোমো কোড ছাড়ের প্রভাব" : "Promo Code Discount Impact"}</h3>
+      <p className="text-xs text-muted mb-3">
+        {isBn ? "এটি মোট আয়ের তুলনায় ছাড়ের পরিমাণ দেখায় — পণ্যের ক্রয়মূল্য বাদ দিয়ে সম্পূর্ণ মুনাফা হিসাব নয়।" : "Shows discount given vs. revenue driven — not a full margin calculation (that would need per-item cost)."}
+      </p>
+      {data.codes.length > 0 ? (
+        <div className="space-y-2">
+          {data.codes.map(c => (
+            <div key={c.code} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+              <span className="font-mono font-medium text-body">{c.code}</span>
+              <span className="text-muted">{c.orders} {isBn ? "অর্ডার" : "orders"}</span>
+              <span className="text-amber-700 dark:text-amber-400">-{formatAmount(c.total_discount, locale, 0)}</span>
+              <span className="font-bold text-body">{formatAmount(c.total_revenue, locale, 0)} ({c.discount_pct_of_revenue}%)</span>
+            </div>
+          ))}
+        </div>
+      ) : <EmptyNote text={isBn ? "কোনো প্রোমো কোড ব্যবহার হয়নি" : "No promo codes used"} />}
+    </div>
+  );
+}
+
+function PaymentFailureTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetPaymentGatewayFailureReportQuery({ from, to });
+  if (isLoading) return <Skeleton className="h-60 rounded-2xl" />;
+  if (!data) return <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />;
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <h3 className="text-sm font-bold text-body mb-3">{isBn ? "পেমেন্ট গেটওয়ে ব্যর্থতার হার" : "Payment Gateway Failure Rate"}</h3>
+      {data.gateways.length > 0 ? (
+        <div className="space-y-3">
+          {data.gateways.map(g => (
+            <div key={g.payment_method} className="flex items-center justify-between py-2 border-b last:border-0 text-sm">
+              <span className="font-medium text-body">{g.payment_method}</span>
+              <span className="text-muted">{g.attempts} {isBn ? "প্রচেষ্টা" : "attempts"} · {g.confirmed} {isBn ? "সফল" : "confirmed"} · {g.failed} {isBn ? "ব্যর্থ" : "failed"}</span>
+              <span className={`font-bold ${g.failure_rate > 20 ? "text-red-600" : "text-body"}`}>{g.failure_rate}%</span>
+            </div>
+          ))}
+        </div>
+      ) : <EmptyNote text={isBn ? "কোনো পেমেন্ট প্রচেষ্টা নেই" : "No payment attempts yet"} />}
+    </div>
+  );
+}
+
+function OperationsTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const [active, setActive] = useState<OpsSubTabId>("repeat");
+
+  const SUB_TABS: { id: OpsSubTabId; label_bn: string; label_en: string }[] = [
+    { id: "repeat", label_bn: "পুনরায় ক্রয়", label_en: "Repeat Purchase" },
+    { id: "stockout", label_bn: "স্টকআউট", label_en: "Stock-outs" },
+    { id: "courier", label_bn: "কুরিয়ার", label_en: "Courier" },
+    { id: "cod", label_bn: "COD বনাম প্রিপেইড", label_en: "COD vs Prepaid" },
+    { id: "promo", label_bn: "প্রোমো মার্জিন", label_en: "Promo Margin" },
+    { id: "gateway", label_bn: "পেমেন্ট ব্যর্থতা", label_en: "Payment Failures" },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1 bg-surface-alt rounded-xl p-1 w-fit flex-wrap">
+        {SUB_TABS.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActive(tab.id)}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              active === tab.id ? "bg-surface shadow-sm text-amber-700 dark:text-amber-400" : "text-muted hover:text-body"
+            }`}
+          >
+            {isBn ? tab.label_bn : tab.label_en}
+          </button>
+        ))}
+      </div>
+
+      {active === "repeat" && <RepeatPurchaseTab from={from} to={to} isBn={isBn} />}
+      {active === "stockout" && <StockoutTab from={from} to={to} isBn={isBn} />}
+      {active === "courier" && <OpsCourierTab from={from} to={to} isBn={isBn} />}
+      {active === "cod" && <CodVsPrepaidTab from={from} to={to} isBn={isBn} />}
+      {active === "promo" && <PromoMarginTab from={from} to={to} isBn={isBn} />}
+      {active === "gateway" && <PaymentFailureTab from={from} to={to} isBn={isBn} />}
+    </div>
+  );
+}
+
 // ─── Main page ───────────────────────────────────────────────────────────────
-type TabId = "overview" | "traffic" | "seo" | "sales";
+type TabId = "overview" | "traffic" | "seo" | "sales" | "operations";
 
 export default function AnalyticsPage() {
   const locale = useLocale();
@@ -963,6 +1298,7 @@ export default function AnalyticsPage() {
     { id: "traffic", icon: <Globe2 className="w-4 h-4" />, label_bn: "অ্যানালিটিক্স", label_en: "Analytics" },
     { id: "seo", icon: <Search className="w-4 h-4" />, label_bn: "এসইও", label_en: "SEO" },
     { id: "sales", icon: <TrendingUp className="w-4 h-4" />, label_bn: "বিক্রয়", label_en: "Sales" },
+    { id: "operations", icon: <ClipboardList className="w-4 h-4" />, label_bn: "অপারেশন", label_en: "Operations" },
   ], []);
 
   return (
@@ -1014,6 +1350,7 @@ export default function AnalyticsPage() {
           {active === "traffic" && <TrafficTab from={from} to={to} isBn={isBn} />}
           {active === "seo" && <SeoTab from={from} to={to} isBn={isBn} />}
           {active === "sales" && <SalesTab from={from} to={to} isBn={isBn} />}
+          {active === "operations" && <OperationsTab from={from} to={to} isBn={isBn} />}
         </>
       )}
     </div>

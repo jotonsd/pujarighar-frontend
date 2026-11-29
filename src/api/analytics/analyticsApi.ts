@@ -47,14 +47,23 @@ export interface CountryBreakdown {
   sessions: number
 }
 
+export interface DeviceBreakdown {
+  device: string
+  sessions: number
+}
+
 export interface TrafficMetrics {
   sessions_total: number
   users_total: number
   new_users_total: number
   returning_users_total: number
+  bounce_rate: number
+  engagement_rate: number
+  avg_session_duration_seconds: number
   daily: TrafficDailyPoint[]
   top_traffic_sources: TrafficSource[]
   country_breakdown?: CountryBreakdown[]
+  device_breakdown?: DeviceBreakdown[]
 }
 
 export interface TopSellingProduct {
@@ -118,6 +127,11 @@ export interface CoreWebVitals {
   cumulative_layout_shift?: CoreWebVitalsBucket | null
 }
 
+export interface KeywordPositionHistory {
+  query: string
+  daily: { date: string; position: number; clicks: number }[]
+}
+
 export interface SeoMetrics {
   clicks_total: number
   impressions_total: number
@@ -126,6 +140,7 @@ export interface SeoMetrics {
   daily: SeoDailyPoint[]
   top_queries: SeoQueryRow[]
   top_pages: SeoPageRow[]
+  keyword_position_history: KeywordPositionHistory[]
   indexed_pages_estimate: IndexedPagesEstimate
   core_web_vitals: CoreWebVitals
 }
@@ -173,6 +188,21 @@ export interface RealtimeMetrics {
   device_breakdown: RealtimeDevice[]
 }
 
+export interface AiCitationPromptResult {
+  key: string
+  prompt: string
+  cited: boolean
+  response_excerpt: string
+}
+
+export interface AiCitationCheck {
+  checked_at: string
+  cited_count: number
+  total_prompts: number
+  citation_rate: number
+  results: AiCitationPromptResult[]
+}
+
 export const analyticsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
 
@@ -214,6 +244,18 @@ export const analyticsApi = baseApi.injectEndpoints({
       transformResponse: (res: { data: RealtimeMetrics }) => res.data,
     }),
 
+    getAiCitationCheck: build.query<AiCitationCheck, void>({
+      query: () => '/api/analytics/ai-citation/',
+      transformResponse: (res: { data: AiCitationCheck }) => res.data,
+      providesTags: ['AiCitation'],
+    }),
+
+    refreshAiCitationCheck: build.mutation<AiCitationCheck, void>({
+      query: () => '/api/analytics/ai-citation/?force=true',
+      transformResponse: (res: { data: AiCitationCheck }) => res.data,
+      invalidatesTags: ['AiCitation'],
+    }),
+
     getSalesMetrics: build.query<SalesMetrics, DateRangeParams>({
       query: ({ from, to }) => `/api/analytics/sales/?from=${from}&to=${to}`,
       transformResponse: (res: { data: SalesMetrics }) => res.data,
@@ -250,6 +292,8 @@ export const {
   useDisconnectGoogleMutation,
   useGetTrafficMetricsQuery,
   useGetRealtimeMetricsQuery,
+  useGetAiCitationCheckQuery,
+  useRefreshAiCitationCheckMutation,
   useGetSalesMetricsQuery,
   useGetSeoMetricsQuery,
   useGetPagespeedSeoQuery,

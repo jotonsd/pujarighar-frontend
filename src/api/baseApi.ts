@@ -126,6 +126,7 @@ export const baseApi = createApi({
     'PromoPush',
     'GoogleAnalytics',
     'GooglePagespeed',
+    'AiCitation',
     'CourierProviders',
     'DeliveryPartners',
     'CourierConsignments',
