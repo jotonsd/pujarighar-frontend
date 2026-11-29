@@ -28,7 +28,7 @@ import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
-  CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
@@ -121,6 +121,10 @@ function OverviewSkeleton() {
             <Skeleton className="h-3 w-20" />
           </div>
           <StatTilesSkeleton />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+            <Skeleton className="h-44 rounded-xl" />
+            <Skeleton className="h-44 rounded-xl" />
+          </div>
         </div>
       ))}
     </div>
@@ -248,6 +252,17 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
 
   if (trafficLoading || seoLoading || salesLoading) return <OverviewSkeleton />;
 
+  const sessionsTrend = (traffic?.daily ?? []).map(d => ({ date: fmtDate(d.date, isBn), [isBn ? "সেশন" : "Sessions"]: d.sessions, [isBn ? "ইউজার" : "Users"]: d.total_users }));
+  const clicksTrend = (seo?.daily ?? []).map(d => ({ date: fmtDate(d.date, isBn), [isBn ? "ক্লিক" : "Clicks"]: d.clicks, [isBn ? "ইমপ্রেশন" : "Impressions"]: d.impressions }));
+  const funnelData = sales ? [
+    { stage: isBn ? "কার্টে যোগ" : "Add to Cart", value: sales.add_to_cart_count, fill: "#bfdbfe" },
+    { stage: isBn ? "চেকআউট" : "Checkout", value: sales.checkout_starts, fill: "#60a5fa" },
+    { stage: isBn ? "ক্রয়" : "Purchase", value: sales.purchases, fill: "#2563eb" },
+  ] : [];
+  const maxSourceSessions = Math.max(...(traffic?.top_traffic_sources.map(s => s.sessions) ?? [0]), 1);
+  const maxQueryClicks = Math.max(...(seo?.top_queries.map(q => q.clicks) ?? [0]), 1);
+  const maxProductRevenue = Math.max(...(sales?.top_selling_products.map(p => p.revenue) ?? [0]), 1);
+
   return (
     <div className="space-y-4">
       <LiveNowCard isBn={isBn} />
@@ -262,11 +277,37 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
           </button>
         </div>
         {traffic ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatTile label={isBn ? "মোট সেশন" : "Sessions"} value={formatNumber(traffic.sessions_total, "en")} tone="blue" icon={MousePointerClick} />
-            <StatTile label={isBn ? "মোট ইউজার" : "Total Users"} value={formatNumber(traffic.users_total, "en")} tone="teal" icon={Users} />
-            <StatTile label={isBn ? "নতুন ইউজার" : "New Users"} value={formatNumber(traffic.new_users_total, "en")} tone="violet" icon={UserPlus} />
-            <StatTile label={isBn ? "ফিরে আসা ইউজার" : "Returning Users"} value={formatNumber(traffic.returning_users_total, "en")} tone="orange" icon={UserCheck} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatTile label={isBn ? "মোট সেশন" : "Sessions"} value={formatNumber(traffic.sessions_total, "en")} tone="blue" icon={MousePointerClick} />
+              <StatTile label={isBn ? "মোট ইউজার" : "Total Users"} value={formatNumber(traffic.users_total, "en")} tone="teal" icon={Users} />
+              <StatTile label={isBn ? "নতুন ইউজার" : "New Users"} value={formatNumber(traffic.new_users_total, "en")} tone="violet" icon={UserPlus} />
+              <StatTile label={isBn ? "ফিরে আসা ইউজার" : "Returning Users"} value={formatNumber(traffic.returning_users_total, "en")} tone="orange" icon={UserCheck} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted mb-1">{isBn ? "সেশন ও ইউজার প্রবণতা" : "Sessions & Users Trend"}</p>
+                {sessionsTrend.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={sessionsTrend} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={32} />
+                      <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Line type="monotone" dataKey={isBn ? "সেশন" : "Sessions"} stroke="#2a78d6" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey={isBn ? "ইউজার" : "Users"} stroke="#1baf7a" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+              <div>
+                <p className="text-xs text-muted mb-2">{isBn ? "শীর্ষ ট্রাফিক সোর্স" : "Top Traffic Sources"}</p>
+                {traffic.top_traffic_sources.length > 0
+                  ? <RankedBars rows={traffic.top_traffic_sources.map(s => ({ label: s.source, value: s.sessions }))} max={maxSourceSessions} />
+                  : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+            </div>
           </div>
         ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
       </div>
@@ -281,11 +322,37 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
           </button>
         </div>
         {seo ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatTile label={isBn ? "ক্লিক" : "Clicks"} value={formatNumber(seo.clicks_total, "en")} tone="blue" icon={MousePointerClick} />
-            <StatTile label={isBn ? "ইমপ্রেশন" : "Impressions"} value={formatNumber(seo.impressions_total, "en")} tone="teal" icon={Eye} />
-            <StatTile label="CTR" value={`${seo.ctr_total}%`} tone="violet" icon={Percent} />
-            <StatTile label={isBn ? "গড় পজিশন" : "Avg Position"} value={`${seo.avg_position}`} tone="orange" icon={ListOrdered} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatTile label={isBn ? "ক্লিক" : "Clicks"} value={formatNumber(seo.clicks_total, "en")} tone="blue" icon={MousePointerClick} />
+              <StatTile label={isBn ? "ইমপ্রেশন" : "Impressions"} value={formatNumber(seo.impressions_total, "en")} tone="teal" icon={Eye} />
+              <StatTile label="CTR" value={`${seo.ctr_total}%`} tone="violet" icon={Percent} />
+              <StatTile label={isBn ? "গড় পজিশন" : "Avg Position"} value={`${seo.avg_position}`} tone="orange" icon={ListOrdered} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted mb-1">{isBn ? "ক্লিক ও ইমপ্রেশন প্রবণতা" : "Clicks & Impressions Trend"}</p>
+                {clicksTrend.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={180}>
+                    <LineChart data={clicksTrend} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+                      <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={32} />
+                      <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Line type="monotone" dataKey={isBn ? "ক্লিক" : "Clicks"} stroke="#1baf7a" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey={isBn ? "ইমপ্রেশন" : "Impressions"} stroke="#4a3aa7" strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+              <div>
+                <p className="text-xs text-muted mb-2">{isBn ? "শীর্ষ সার্চ কোয়েরি" : "Top Search Queries"}</p>
+                {seo.top_queries.length > 0
+                  ? <RankedBars rows={seo.top_queries.slice(0, 5).map(q => ({ label: q.query, value: q.clicks, sub: `#${q.position}` }))} max={maxQueryClicks} colorClass="bg-teal-600" />
+                  : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+            </div>
           </div>
         ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
       </div>
@@ -300,11 +367,37 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
           </button>
         </div>
         {sales ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <StatTile label={isBn ? "আয়" : "Revenue"} value={formatAmount(sales.revenue, "en", 0)} tone="teal" icon={Wallet} />
-            <StatTile label={isBn ? "গড় অর্ডার মূল্য" : "Avg Order Value"} value={formatAmount(sales.average_order_value, "en", 0)} tone="blue" icon={Receipt} />
-            <StatTile label={isBn ? "কনভার্সন রেট" : "Conversion Rate"} value={`${sales.conversion_rate}%`} tone="violet" icon={Percent} />
-            <StatTile label={isBn ? "কার্ট ছাড়ার হার" : "Cart Abandonment"} value={`${sales.cart_abandonment_rate}%`} tone="orange" icon={ShoppingCart} />
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatTile label={isBn ? "আয়" : "Revenue"} value={formatAmount(sales.revenue, "en", 0)} tone="teal" icon={Wallet} />
+              <StatTile label={isBn ? "গড় অর্ডার মূল্য" : "Avg Order Value"} value={formatAmount(sales.average_order_value, "en", 0)} tone="blue" icon={Receipt} />
+              <StatTile label={isBn ? "কনভার্সন রেট" : "Conversion Rate"} value={`${sales.conversion_rate}%`} tone="violet" icon={Percent} />
+              <StatTile label={isBn ? "কার্ট ছাড়ার হার" : "Cart Abandonment"} value={`${sales.cart_abandonment_rate}%`} tone="orange" icon={ShoppingCart} />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <p className="text-xs text-muted mb-1">{isBn ? "কেনাকাটার ফানেল" : "Purchase Funnel"}</p>
+                {funnelData.some(f => f.value > 0) ? (
+                  <ResponsiveContainer width="100%" height={180}>
+                    <BarChart data={funnelData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+                      <XAxis dataKey="stage" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={32} />
+                      <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
+                      <Bar dataKey="value" name={isBn ? "সংখ্যা" : "Count"} radius={[4, 4, 0, 0]}>
+                        {funnelData.map((entry, i) => <Cell key={i} fill={entry.fill} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+              <div>
+                <p className="text-xs text-muted mb-2">{isBn ? "শীর্ষ বিক্রীত পণ্য" : "Top Selling Products"}</p>
+                {sales.top_selling_products.length > 0
+                  ? <RankedBars rows={sales.top_selling_products.slice(0, 5).map(p => ({ label: p.name, value: p.revenue, sub: `${p.units_sold} ${isBn ? "ইউনিট" : "units"}` }))} max={maxProductRevenue} colorClass="bg-amber-600" />
+                  : <EmptyNote text={isBn ? "কোনো ডেটা নেই" : "No data yet"} />}
+              </div>
+            </div>
           </div>
         ) : <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />}
       </div>
