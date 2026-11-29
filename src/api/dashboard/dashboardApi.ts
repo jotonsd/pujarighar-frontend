@@ -79,8 +79,22 @@ export const dashboardApi = baseApi.injectEndpoints({
       providesTags: ['Dashboard'],
     }),
 
+    // Lazy — only called when the admin explicitly asks for an AI summary
+    // (see the "AI Insights" card on the dashboard page), not fetched
+    // automatically alongside getDashboardSummary, since each call spends a
+    // Gemini request.
+    getDashboardAiSummary: build.query<string, DashboardSummaryParams & { locale: string }>({
+      query: ({ locale, ...params }) => {
+        const qs = new URLSearchParams({ locale })
+        if (params.from) qs.set('from', params.from)
+        if (params.to) qs.set('to', params.to)
+        return `/api/dashboard/ai-summary/?${qs}`
+      },
+      transformResponse: (res: { data: { summary: string } }) => res.data.summary,
+    }),
+
   }),
   overrideExisting: false,
 })
 
-export const { useGetDashboardSummaryQuery } = dashboardApi
+export const { useGetDashboardSummaryQuery, useLazyGetDashboardAiSummaryQuery } = dashboardApi
