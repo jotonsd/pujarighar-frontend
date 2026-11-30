@@ -275,9 +275,31 @@ function formatCompact(value: number): string {
   return formatNumber(value, "en");
 }
 
-function HomeSnapshotCard({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+type HomeSnapshotPeriod = "7d" | "15d" | "month";
+
+function homeSnapshotRange(period: HomeSnapshotPeriod): { from: string; to: string } {
+  const to = todayIso();
+  if (period === "7d") return { from: daysAgoIso(6), to };
+  if (period === "15d") return { from: daysAgoIso(14), to };
+  // "This month" — calendar month to date.
+  const firstOfMonth = new Date();
+  firstOfMonth.setDate(1);
+  return { from: firstOfMonth.toISOString().slice(0, 10), to };
+}
+
+// Independent of the page's own From/To pickers — this card mirrors GA4's
+// own Home overview, which always has its own separate period selector.
+function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
+  const [period, setPeriod] = useState<HomeSnapshotPeriod>("7d");
+  const { from, to } = homeSnapshotRange(period);
   const { data, isLoading } = useGetHomeSnapshotQuery({ from, to });
   const [metric, setMetric] = useState<HomeSnapshotMetricKey>("active_users");
+
+  const PERIODS: { key: HomeSnapshotPeriod; label_bn: string; label_en: string }[] = [
+    { key: "7d", label_bn: "৭ দিন", label_en: "7 days" },
+    { key: "15d", label_bn: "১৫ দিন", label_en: "15 days" },
+    { key: "month", label_bn: "এই মাস", label_en: "This month" },
+  ];
 
   const METRICS: { key: HomeSnapshotMetricKey; label_bn: string; label_en: string }[] = [
     { key: "active_users", label_bn: "অ্যাক্টিভ ইউজার", label_en: "Active users" },
@@ -288,7 +310,22 @@ function HomeSnapshotCard({ from, to, isBn }: { from: string; to: string; isBn: 
 
   return (
     <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
-      <h3 className="text-sm font-bold text-body mb-3">{isBn ? "ওভারভিউ (এই মেয়াদ বনাম আগের মেয়াদ)" : "Overview (this period vs. previous)"}</h3>
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h3 className="text-sm font-bold text-body">{isBn ? "ওভারভিউ (এই মেয়াদ বনাম আগের মেয়াদ)" : "Overview (this period vs. previous)"}</h3>
+        <div className="flex gap-1 bg-surface-alt rounded-lg p-1">
+          {PERIODS.map(p => (
+            <button
+              key={p.key}
+              onClick={() => setPeriod(p.key)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                period === p.key ? "bg-surface shadow-sm text-amber-700 dark:text-amber-400" : "text-muted hover:text-body"
+              }`}
+            >
+              {isBn ? p.label_bn : p.label_en}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {isLoading ? (
         <Skeleton className="h-52 rounded-xl" />
@@ -370,7 +407,7 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <HomeSnapshotCard from={from} to={to} isBn={isBn} />
+        <HomeSnapshotCard isBn={isBn} />
         <LiveNowCard isBn={isBn} />
       </div>
 
