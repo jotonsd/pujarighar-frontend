@@ -190,11 +190,12 @@ export type HomeSnapshotMetricKey = 'active_users' | 'views' | 'key_events' | 'e
 
 export interface HomeSnapshotMetric {
   value: number
-  change_pct: number
+  change_pct: number | null
 }
 
 export interface HomeSnapshotDailyPoint {
   day: number
+  date: string
   active_users: number
   views: number
   key_events: number

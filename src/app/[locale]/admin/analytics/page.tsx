@@ -337,8 +337,8 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
             {METRICS.map(m => {
               const stat = data.metrics[m.key];
               const isSelected = metric === m.key;
-              const isUp = stat.change_pct > 0;
-              const isDown = stat.change_pct < 0;
+              const isUp = (stat.change_pct ?? 0) > 0;
+              const isDown = (stat.change_pct ?? 0) < 0;
               return (
                 <button
                   key={m.key}
@@ -352,7 +352,7 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
                   </p>
                   <p className="text-xl font-bold text-body">{formatCompact(stat.value)}</p>
                   <p className={`text-xs font-medium ${isUp ? "text-green-600" : isDown ? "text-red-600" : "text-muted"}`}>
-                    {isUp ? "↑" : isDown ? "↓" : "—"} {Math.abs(stat.change_pct)}%
+                    {stat.change_pct === null ? "-" : `${isUp ? "↑" : isDown ? "↓" : "—"} ${Math.abs(stat.change_pct)}%`}
                   </p>
                 </button>
               );
@@ -363,6 +363,8 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
             <LineChart
               data={data.daily.map((d, i) => ({
                 day: d.day,
+                curDate: d.date,
+                prevDate: data.daily_previous[i]?.date,
                 current: d[metric],
                 previous: data.daily_previous[i]?.[metric] ?? null,
               }))}
@@ -371,12 +373,45 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
               <XAxis dataKey="day" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={36} />
-              <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
-              <Legend wrapperStyle={{ fontSize: "11px" }} />
+              <Tooltip
+                contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }}
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const row = payload[0].payload as { curDate: string; prevDate?: string; current: number; previous: number | null };
+                  const fmtFull = (iso: string) => new Date(iso).toLocaleDateString(isBn ? "bn-BD" : "en-US", { weekday: "short", day: "numeric", month: "short" });
+                  const change = row.previous ? Math.round(((row.current - row.previous) / row.previous) * 1000) / 10 : null;
+                  const metricLabel = METRICS.find(m => m.key === metric);
+                  return (
+                    <div className="bg-surface rounded-lg border border-border shadow-sm p-3 text-xs">
+                      <p className="font-semibold text-body mb-1.5">
+                        {fmtFull(row.curDate)}{row.prevDate ? ` ${isBn ? "বনাম" : "vs"} ${fmtFull(row.prevDate)}` : ""}
+                      </p>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-muted">{metricLabel ? (isBn ? metricLabel.label_bn : metricLabel.label_en) : ""}</span>
+                        <span className="font-bold text-body">{formatCompact(row.current)}</span>
+                        {change !== null && (
+                          <span className={`font-medium ${change > 0 ? "text-green-600" : change < 0 ? "text-red-600" : "text-muted"}`}>
+                            {change > 0 ? "↑" : change < 0 ? "↓" : "—"} {Math.abs(change)}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }}
+              />
               <Line type="monotone" dataKey="current" name={isBn ? "এই মেয়াদ" : "This period"} stroke="#2a78d6" strokeWidth={2.5} dot={false} />
               <Line type="monotone" dataKey="previous" name={isBn ? "আগের মেয়াদ" : "Previous period"} stroke="#2a78d6" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
             </LineChart>
           </ResponsiveContainer>
+          <div className="flex items-center justify-center gap-5 mt-2">
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="inline-block w-4 h-0.5 bg-[#2a78d6]" /> {isBn ? "এই মেয়াদ" : "This period"}
+            </span>
+            <span className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="inline-block w-4 h-0.5 bg-[#2a78d6]" style={{ backgroundImage: "repeating-linear-gradient(90deg,#2a78d6 0 4px,transparent 4px 7px)" }} />
+              {isBn ? "আগের মেয়াদ" : "Previous period"}
+            </span>
+          </div>
         </>
       )}
     </div>
