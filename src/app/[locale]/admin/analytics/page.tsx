@@ -2,9 +2,11 @@
 
 import {
   PagespeedCategory,
+  HomeSnapshotMetricKey,
   useDisconnectGoogleMutation,
   useGetGooglePropertiesQuery,
   useGetGoogleStatusQuery,
+  useGetHomeSnapshotQuery,
   useGetPagespeedSeoQuery,
   useGetRealtimeMetricsQuery,
   useGetAiCitationCheckQuery,
@@ -265,6 +267,85 @@ function LiveNowCard({ isBn }: { isBn: boolean }) {
   );
 }
 
+// ─── Home snapshot (GA4's own "Home" overview — this period vs. the
+// immediately-preceding period of equal length; NOT realtime) ──────────────
+function formatCompact(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return formatNumber(value, "en");
+}
+
+function HomeSnapshotCard({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
+  const { data, isLoading } = useGetHomeSnapshotQuery({ from, to });
+  const [metric, setMetric] = useState<HomeSnapshotMetricKey>("active_users");
+
+  const METRICS: { key: HomeSnapshotMetricKey; label_bn: string; label_en: string }[] = [
+    { key: "active_users", label_bn: "অ্যাক্টিভ ইউজার", label_en: "Active users" },
+    { key: "views", label_bn: "ভিউ", label_en: "Views" },
+    { key: "key_events", label_bn: "কী ইভেন্ট", label_en: "Key events" },
+    { key: "event_count", label_bn: "ইভেন্ট সংখ্যা", label_en: "Event count" },
+  ];
+
+  return (
+    <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+      <h3 className="text-sm font-bold text-body mb-3">{isBn ? "ওভারভিউ (এই মেয়াদ বনাম আগের মেয়াদ)" : "Overview (this period vs. previous)"}</h3>
+
+      {isLoading ? (
+        <Skeleton className="h-52 rounded-xl" />
+      ) : !data ? (
+        <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            {METRICS.map(m => {
+              const stat = data.metrics[m.key];
+              const isSelected = metric === m.key;
+              const isUp = stat.change_pct > 0;
+              const isDown = stat.change_pct < 0;
+              return (
+                <button
+                  key={m.key}
+                  onClick={() => setMetric(m.key)}
+                  className={`text-left p-3 rounded-xl border transition-colors ${
+                    isSelected ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : "border-border hover:bg-surface-alt"
+                  }`}
+                >
+                  <p className={`text-xs mb-1 ${isSelected ? "text-amber-700 dark:text-amber-400 font-semibold" : "text-muted"}`}>
+                    {isBn ? m.label_bn : m.label_en}
+                  </p>
+                  <p className="text-xl font-bold text-body">{formatCompact(stat.value)}</p>
+                  <p className={`text-xs font-medium ${isUp ? "text-green-600" : isDown ? "text-red-600" : "text-muted"}`}>
+                    {isUp ? "↑" : isDown ? "↓" : "—"} {Math.abs(stat.change_pct)}%
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart
+              data={data.daily.map((d, i) => ({
+                day: d.day,
+                current: d[metric],
+                previous: data.daily_previous[i]?.[metric] ?? null,
+              }))}
+              margin={{ top: 6, right: 8, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" vertical={false} />
+              <XAxis dataKey="day" tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} axisLine={false} tickLine={false} width={36} />
+              <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }} />
+              <Legend wrapperStyle={{ fontSize: "11px" }} />
+              <Line type="monotone" dataKey="current" name={isBn ? "এই মেয়াদ" : "This period"} stroke="#2a78d6" strokeWidth={2.5} dot={false} />
+              <Line type="monotone" dataKey="previous" name={isBn ? "আগের মেয়াদ" : "Previous period"} stroke="#2a78d6" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── Overview tab ────────────────────────────────────────────────────────────
 // Combines the headline numbers from GA4 (Analytics) and Search Console (SEO),
 // plus Sales — a single at-a-glance view before drilling into a specific tab.
@@ -288,7 +369,10 @@ function OverviewTab({ from, to, isBn, onJump }: { from: string; to: string; isB
 
   return (
     <div className="space-y-4">
-      <LiveNowCard isBn={isBn} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <HomeSnapshotCard from={from} to={to} isBn={isBn} />
+        <LiveNowCard isBn={isBn} />
+      </div>
 
       <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
         <div className="flex items-center justify-between mb-3">

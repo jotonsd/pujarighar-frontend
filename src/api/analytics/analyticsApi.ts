@@ -186,6 +186,27 @@ export interface RealtimeActiveUsersPerMinute {
   active_users: number
 }
 
+export type HomeSnapshotMetricKey = 'active_users' | 'views' | 'key_events' | 'event_count'
+
+export interface HomeSnapshotMetric {
+  value: number
+  change_pct: number
+}
+
+export interface HomeSnapshotDailyPoint {
+  day: number
+  active_users: number
+  views: number
+  key_events: number
+  event_count: number
+}
+
+export interface HomeSnapshot {
+  metrics: Record<HomeSnapshotMetricKey, HomeSnapshotMetric>
+  daily: HomeSnapshotDailyPoint[]
+  daily_previous: HomeSnapshotDailyPoint[]
+}
+
 export interface RealtimeMetrics {
   active_users: number
   active_users_per_minute: RealtimeActiveUsersPerMinute[]
@@ -245,6 +266,12 @@ export const analyticsApi = baseApi.injectEndpoints({
       providesTags: ['GoogleAnalytics'],
     }),
 
+    getHomeSnapshot: build.query<HomeSnapshot, DateRangeParams>({
+      query: ({ from, to }) => `/api/analytics/home-snapshot/?from=${from}&to=${to}`,
+      transformResponse: (res: { data: HomeSnapshot }) => res.data,
+      providesTags: ['GoogleAnalytics'],
+    }),
+
     getRealtimeMetrics: build.query<RealtimeMetrics, void>({
       query: () => '/api/analytics/realtime/',
       transformResponse: (res: { data: RealtimeMetrics }) => res.data,
@@ -297,6 +324,7 @@ export const {
   useSelectGooglePropertyMutation,
   useDisconnectGoogleMutation,
   useGetTrafficMetricsQuery,
+  useGetHomeSnapshotQuery,
   useGetRealtimeMetricsQuery,
   useGetAiCitationCheckQuery,
   useRefreshAiCitationCheckMutation,
