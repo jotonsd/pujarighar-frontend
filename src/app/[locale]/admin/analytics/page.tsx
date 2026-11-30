@@ -204,19 +204,32 @@ function LiveNowCard({ isBn }: { isBn: boolean }) {
       </div>
 
       {isLoading ? (
-        <StatTilesSkeleton count={1} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <Skeleton className="h-[130px] rounded-xl" />
+          <Skeleton className="h-[130px] rounded-xl" />
+          <Skeleton className="h-[130px] rounded-xl" />
+        </div>
       ) : !data ? (
         <EmptyNote text={isBn ? "ডেটা লোড করা যায়নি" : "Could not load data"} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="bg-red-600 rounded-2xl p-4 shadow-sm flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-white shadow-sm">
-              <Users className="w-5 h-5 text-red-600" strokeWidth={2} />
-            </div>
-            <div>
-              <p className="text-xs text-white/80 mb-1">{isBn ? "এই মুহূর্তে সক্রিয় ইউজার" : "Active Users Right Now"}</p>
-              <p className="text-2xl font-bold leading-tight text-white">{formatNumber(data.active_users, "en")}</p>
-            </div>
+          <div>
+            <p className="text-xs text-muted mb-1">{isBn ? "এই মুহূর্তে সক্রিয় ইউজার" : "Active Users Right Now"}</p>
+            <p className="text-2xl font-bold leading-tight text-body mb-1">{formatNumber(data.active_users, "en")}</p>
+            <p className="text-[11px] text-muted mb-1">{isBn ? "মিনিট অনুযায়ী সক্রিয় ইউজার" : "Active users per minute"}</p>
+            <ResponsiveContainer width="100%" height={90}>
+              <LineChart data={data.active_users_per_minute} margin={{ top: 2, right: 0, left: 0, bottom: 0 }}>
+                <Tooltip
+                  contentStyle={{ borderRadius: "10px", border: "1px solid #e5e7eb", fontSize: "12px" }}
+                  labelFormatter={(_, payload) => {
+                    const m = payload?.[0]?.payload?.minutes_ago;
+                    return m === 0 ? (isBn ? "এখন" : "now") : (isBn ? `${m} মিনিট আগে` : `${m} min ago`);
+                  }}
+                  formatter={(value) => [formatNumber(Number(value), "en"), isBn ? "ইউজার" : "users"]}
+                />
+                <Line type="monotone" dataKey="active_users" stroke="#ef4444" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
 
           <div>

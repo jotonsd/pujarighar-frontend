@@ -181,8 +181,14 @@ export interface RealtimeDevice {
   active_users: number
 }
 
+export interface RealtimeActiveUsersPerMinute {
+  minutes_ago: number
+  active_users: number
+}
+
 export interface RealtimeMetrics {
   active_users: number
+  active_users_per_minute: RealtimeActiveUsersPerMinute[]
   top_active_pages: RealtimeActivePage[]
   recent_events: RealtimeEvent[]
   device_breakdown: RealtimeDevice[]
