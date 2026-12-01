@@ -189,7 +189,7 @@ function SalesSkeleton() {
 // ─── Live Now card (GA4 Realtime API — last ~30 min, polled every 15s) ──────
 function LiveNowCard({ isBn }: { isBn: boolean }) {
   const { data, isLoading, isFetching } = useGetRealtimeMetricsQuery(undefined, {
-    pollingInterval: 15000,
+    pollingInterval: 30000,
   });
 
   return (
@@ -202,7 +202,7 @@ function LiveNowCard({ isBn }: { isBn: boolean }) {
           </span>
           <Radio className="w-4 h-4 text-red-600" /> {isBn ? "লাইভ এখন" : "Live Now"}
         </h3>
-        <span className="text-xs text-muted">{isBn ? "প্রতি ১৫ সেকেন্ডে রিফ্রেশ হয়" : "Refreshes every 15s"}</span>
+        <span className="text-xs text-muted">{isBn ? "প্রতি ৩০ সেকেন্ডে রিফ্রেশ হয়" : "Refreshes every 30s"}</span>
       </div>
 
       {isLoading ? (
