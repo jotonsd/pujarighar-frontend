@@ -175,7 +175,7 @@ function NavDropdown({
       <button
         ref={btnRef}
         onClick={() => (open ? closeAll() : handleEnter())}
-        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+        className={`flex items-center gap-1 px-1.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
           isActive
             ? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
             : "text-muted hover:text-amber-700 hover:bg-surface-alt"
@@ -906,7 +906,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop: all menu items in order — links and group dropdowns together */}
-          <div className="hidden md:flex items-center overflow-x-auto scrollbar-hide flex-1 gap-1 min-w-0">
+          <div className="hidden md:flex items-center overflow-x-auto scrollbar-hide flex-1 gap-0.5 min-w-0">
             {menu.map((item, i) => {
               // Staff-type users (not customer, not guest) can land on admin pages
               // that don't literally match a specific nav item (e.g. an order
@@ -944,7 +944,7 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={full}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  className={`flex items-center gap-1 px-1.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? "bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
                       : "text-muted hover:text-amber-700 hover:bg-surface-alt"
