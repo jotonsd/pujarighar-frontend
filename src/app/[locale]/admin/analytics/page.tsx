@@ -189,7 +189,7 @@ function SalesSkeleton() {
 // ─── Live Now card (GA4 Realtime API — last ~30 min, polled every 15s) ──────
 function LiveNowCard({ isBn }: { isBn: boolean }) {
   const { data, isLoading, isFetching } = useGetRealtimeMetricsQuery(undefined, {
-    pollingInterval: 30000,
+    pollingInterval: 15000,
   });
 
   return (
@@ -202,7 +202,7 @@ function LiveNowCard({ isBn }: { isBn: boolean }) {
           </span>
           <Radio className="w-4 h-4 text-red-600" /> {isBn ? "লাইভ এখন" : "Live Now"}
         </h3>
-        <span className="text-xs text-muted">{isBn ? "প্রতি ৩০ সেকেন্ডে রিফ্রেশ হয়" : "Refreshes every 30s"}</span>
+        <span className="text-xs text-muted">{isBn ? "প্রতি ১৫ সেকেন্ডে রিফ্রেশ হয়" : "Refreshes every 15s"}</span>
       </div>
 
       {isLoading ? (
@@ -400,15 +400,20 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
                 }}
               />
               <Line type="monotone" dataKey="current" name={isBn ? "এই মেয়াদ" : "This period"} stroke="#2a78d6" strokeWidth={2.5} dot={false} />
-              <Line type="monotone" dataKey="previous" name={isBn ? "আগের মেয়াদ" : "Previous period"} stroke="#2a78d6" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
+              <Line type="monotone" dataKey="previous" name={isBn ? "আগের মেয়াদ" : "Previous period"} stroke="#93c5fd" strokeDasharray="6 4" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
           <div className="flex items-center justify-center gap-5 mt-2">
             <span className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="inline-block w-4 h-0.5 bg-[#2a78d6]" /> {isBn ? "এই মেয়াদ" : "This period"}
+              <svg width="20" height="8" className="shrink-0">
+                <line x1="0" y1="4" x2="20" y2="4" stroke="#2a78d6" strokeWidth={2.5} />
+              </svg>
+              {isBn ? "এই মেয়াদ" : "This period"}
             </span>
             <span className="flex items-center gap-1.5 text-xs text-muted">
-              <span className="inline-block w-4 h-0.5 bg-[#2a78d6]" style={{ backgroundImage: "repeating-linear-gradient(90deg,#2a78d6 0 4px,transparent 4px 7px)" }} />
+              <svg width="20" height="8" className="shrink-0">
+                <line x1="0" y1="4" x2="20" y2="4" stroke="#93c5fd" strokeWidth={2} strokeDasharray="6 4" />
+              </svg>
               {isBn ? "আগের মেয়াদ" : "Previous period"}
             </span>
           </div>
