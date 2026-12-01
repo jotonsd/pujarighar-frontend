@@ -28,11 +28,11 @@ export default function PromoPushAdminPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
+  const [{ page, limit }, setFilters] = useUrlFilters({ page: 1, limit: 10 });
   const [confirming, setConfirming] = useState(false);
   const [viewItem, setViewItem] = useState<PromoPush | null>(null);
 
-  const { data, isLoading, isFetching } = useGetPromoPushesQuery({ page, page_size: 10 });
+  const { data, isLoading, isFetching } = useGetPromoPushesQuery({ page, page_size: limit });
   const [sendPromoPush, { isLoading: sending }] = useSendPromoPushMutation();
 
   const set = (k: keyof typeof form, v: string) => setForm(f => ({ ...f, [k]: v }));
@@ -240,6 +240,8 @@ export default function PromoPushAdminPage() {
         totalPages={data?.pagination?.total_pages ?? 1}
         currentPage={page}
         onPageChange={p => setFilters({ page: p })}
+        limit={limit}
+        onLimitChange={l => setFilters({ limit: l, page: 1 })}
         emptyMessage={isBn ? "এখনো কোনো পুশ নোটিফিকেশন পাঠানো হয়নি।" : "No push notifications sent yet."}
       />
 

@@ -25,10 +25,11 @@ export default function PackageList() {
   const locale = useLocale();
   const router = useRouter();
   const isAdmin = useAuthStore(s => hasPermission(s.user, 'packages', 'edit'));
-  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
+  const [{ page, limit }, setFilters] = useUrlFilters({ page: 1, limit: 20 });
 
   const { data, isLoading, isFetching } = useGetProductsQuery({
     page,
+    page_size: limit,
     is_package: "true",
     include_inactive: true,
   });
@@ -145,6 +146,8 @@ export default function PackageList() {
         totalRecords={data?.pagination?.total}
         currentPage={page}
         onPageChange={p => setFilters({ page: p })}
+        limit={limit}
+        onLimitChange={l => setFilters({ limit: l, page: 1 })}
         exportFilename="packages"
         emptyMessage={locale === "bn" ? "কোনো প্যাকেজ নেই" : "No packages yet"}
         quickActions={isAdmin ? [

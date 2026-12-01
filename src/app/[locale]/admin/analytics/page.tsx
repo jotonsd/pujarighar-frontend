@@ -36,6 +36,7 @@ import {
   MousePointerClick, Percent, Radio, Receipt, RefreshCw, Search, ShoppingCart, Smartphone,
   TrendingUp, Unplug, UserCheck, UserPlus, Users, Wallet,
 } from "lucide-react";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -1394,7 +1395,9 @@ function PaymentFailureTab({ from, to, isBn }: { from: string; to: string; isBn:
 }
 
 function OperationsTab({ from, to, isBn }: { from: string; to: string; isBn: boolean }) {
-  const [active, setActive] = useState<OpsSubTabId>("repeat");
+  const [opsFilters, setOpsFilters] = useUrlFilters({ opsTab: "repeat" as OpsSubTabId });
+  const active = opsFilters.opsTab;
+  const setActive = (id: OpsSubTabId) => setOpsFilters({ opsTab: id });
 
   const SUB_TABS: { id: OpsSubTabId; label_bn: string; label_en: string }[] = [
     { id: "repeat", label_bn: "পুনরায় ক্রয়", label_en: "Repeat Purchase" },
@@ -1442,7 +1445,9 @@ export default function AnalyticsPage() {
 
   const { data: status, isLoading: statusLoading } = useGetGoogleStatusQuery();
   const [disconnect] = useDisconnectGoogleMutation();
-  const [active, setActive] = useState<TabId>("overview");
+  const [tabFilters, setTabFilters] = useUrlFilters({ tab: "overview" as TabId });
+  const active = tabFilters.tab;
+  const setActive = (id: TabId) => setTabFilters({ tab: id });
   const [from, setFrom] = useState(daysAgoIso(29));
   const [to, setTo] = useState(todayIso());
 
@@ -1500,12 +1505,12 @@ export default function AnalyticsPage() {
       ) : (
         <>
           <div className="bg-surface rounded-2xl border border-border shadow-sm p-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-            <div className="flex gap-1 bg-surface-alt rounded-xl p-1 w-fit">
+            <div className="flex gap-1 bg-surface-alt rounded-xl p-1 w-full sm:w-fit overflow-x-auto">
               {TABS.map(tab => (
                 <button
                   key={tab.id}
                   onClick={() => setActive(tab.id)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                     active === tab.id ? "bg-surface shadow-sm text-amber-700 dark:text-amber-400" : "text-muted hover:text-body"
                   }`}
                 >

@@ -5,11 +5,12 @@ import ShippingAddressesTab from "@/components/profile/ShippingAddressesTab";
 import { FloatingInput, FloatingTextarea } from "@/components/ui/forms";
 import ToggleSwitch from "@/components/ui/forms/ToggleSwitch";
 import PageHeader from "@/components/ui/PageHeader";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { toast } from "@/store/toastStore";
 import Cookies from "js-cookie";
 import { Bell, Camera, Globe, Lock, MapPin, User as UserIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type Tab = "profile" | "password" | "language" | "notifications" | "addresses";
@@ -20,12 +21,12 @@ export default function ProfilePage() {
   const isBn = locale === "bn";
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const { data: me } = useGetMeQuery();
   const isCustomer = me?.role.code === "CUSTOMER";
-  const tabParam = searchParams.get("tab") as Tab | null;
-  const [tab, setTab] = useState<Tab>(tabParam ?? "profile");
+  const [tabFilters, setTabFilters] = useUrlFilters({ tab: "profile" as Tab });
+  const tab = tabFilters.tab;
+  const setTab = (id: Tab) => setTabFilters({ tab: id });
 
   const [form, setForm] = useState({
     full_name_bn: "",

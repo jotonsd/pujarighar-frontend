@@ -5,15 +5,17 @@ import LogsTab from "@/components/admin/sms/LogsTab";
 import OverviewTab from "@/components/admin/sms/OverviewTab";
 import SettingsTab from "@/components/admin/sms/SettingsTab";
 import PageHeader from "@/components/ui/PageHeader";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useLocale } from "next-intl";
-import { useState } from "react";
 
 type Tab = "overview" | "send" | "logs" | "settings";
 
 export default function SmsDashboardPage() {
   const locale = useLocale();
   const isBn = locale === "bn";
-  const [tab, setTab] = useState<Tab>("overview");
+  const [filters, setFilters] = useUrlFilters({ tab: "overview" as Tab });
+  const tab = filters.tab;
+  const setTab = (id: Tab) => setFilters({ tab: id });
 
   const tabs: { id: Tab; label_bn: string; label_en: string }[] = [
     { id: "overview", label_bn: "সারসংক্ষেপ", label_en: "Overview" },

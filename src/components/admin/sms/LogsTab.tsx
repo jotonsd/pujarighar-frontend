@@ -4,20 +4,18 @@ import { useGetSmsLogsQuery, SmsLogRow } from "@/api/sms/smsApi";
 import Badge from "@/components/ui/Badge";
 import { FloatingDatePicker, FloatingInput, FloatingSelect } from "@/components/ui/forms";
 import { Column, ReusableTable } from "@/components/ui/ReusableTable";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { formatDate } from "@/utils/format";
 import { useLocale } from "next-intl";
-import { useState } from "react";
 
 export default function LogsTab({ isBn }: { isBn: boolean }) {
   const locale = useLocale();
-  const [page, setPage] = useState(1);
-  const [status, setStatus] = useState("");
-  const [phone, setPhone] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [filters, setFilters] = useUrlFilters({ page: 1, limit: 20, status: "", phone: "", from: "", to: "" });
+  const { page, limit, status, phone, from, to } = filters;
 
   const { data, isLoading, isFetching } = useGetSmsLogsQuery({
     page,
+    page_size: limit,
     status: status || undefined,
     phone: phone || undefined,
     from: from || undefined,
@@ -73,20 +71,20 @@ export default function LogsTab({ isBn }: { isBn: boolean }) {
   return (
     <div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <FloatingInput label={isBn ? "ফোন নম্বর" : "Phone Number"} value={phone} onChange={e => setPhone(e.target.value)} />
+        <FloatingInput label={isBn ? "ফোন নম্বর" : "Phone Number"} value={phone} onChange={e => setFilters({ phone: e.target.value, page: 1 })} />
         <FloatingSelect
           label={isBn ? "অবস্থা" : "Status"}
           value={status}
-          onChange={setStatus}
+          onChange={v => setFilters({ status: v, page: 1 })}
           showClearButton={!!status}
-          onClear={() => setStatus("")}
+          onClear={() => setFilters({ status: "", page: 1 })}
           options={[
             { value: "SUCCESS", label: isBn ? "সফল" : "Success" },
             { value: "FAILED", label: isBn ? "ব্যর্থ" : "Failed" },
           ]}
         />
-        <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-        <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
+        <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={v => setFilters({ from: v, page: 1 })} clearable />
+        <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={v => setFilters({ to: v, page: 1 })} clearable />
       </div>
 
       <ReusableTable
@@ -97,7 +95,9 @@ export default function LogsTab({ isBn }: { isBn: boolean }) {
         totalPages={data?.pagination?.total_pages ?? 1}
         totalRecords={data?.pagination?.total}
         currentPage={page}
-        onPageChange={setPage}
+        onPageChange={p => setFilters({ page: p })}
+        limit={limit}
+        onLimitChange={l => setFilters({ limit: l, page: 1 })}
         emptyMessage={isBn ? "কোনো এসএমএস পাঠানো হয়নি" : "No SMS sent yet"}
         exportFilename="sms-logs"
       />

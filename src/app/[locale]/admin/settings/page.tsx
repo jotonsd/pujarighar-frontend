@@ -10,6 +10,7 @@ import ImageUpload from "@/components/ui/ImageUpload";
 import PageHeader from "@/components/ui/PageHeader";
 import { FloatingInput, FloatingTextarea, FloatingSelect } from "@/components/ui/forms";
 import { toast } from "@/store/toastStore";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { Bot, Building2, CreditCard, FileText, Gift, ImagePlus, Mail, MessageCircle, Plus, Send, Tag } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
@@ -983,7 +984,9 @@ function WhatsAppPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
 export default function SettingsPage() {
   const locale = useLocale();
   const isBn = locale === "bn";
-  const [active, setActive] = useState<SectionId>("general");
+  const [sectionFilters, setSectionFilters] = useUrlFilters({ section: "general" as SectionId });
+  const active = sectionFilters.section;
+  const setActive = (id: SectionId) => setSectionFilters({ section: id });
 
   const { data: settings, isLoading } = useGetSiteSettingsQuery();
 

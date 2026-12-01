@@ -5,15 +5,17 @@ import PaymentsTab from "@/components/admin/courier/PaymentsTab";
 import ProvidersTab from "@/components/admin/courier/ProvidersTab";
 import ReturnsTab from "@/components/admin/courier/ReturnsTab";
 import PageHeader from "@/components/ui/PageHeader";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useLocale } from "next-intl";
-import { useState } from "react";
 
 type Tab = "consignments" | "returns" | "payments" | "providers";
 
 export default function CourierDashboardPage() {
   const locale = useLocale();
   const isBn = locale === "bn";
-  const [tab, setTab] = useState<Tab>("consignments");
+  const [filters, setFilters] = useUrlFilters({ tab: "consignments" as Tab });
+  const tab = filters.tab;
+  const setTab = (id: Tab) => setFilters({ tab: id });
 
   const tabs: { id: Tab; label_bn: string; label_en: string }[] = [
     { id: "consignments", label_bn: "কনসাইনমেন্ট", label_en: "Consignments" },

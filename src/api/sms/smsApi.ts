@@ -39,7 +39,7 @@ interface ApiMetaLike { page: number; page_size: number; total: number; total_pa
 interface SmsLogListResponse { data: SmsLogRow[]; pagination: ApiMetaLike }
 interface SmsRecipientListResponse { data: SmsRecipient[]; pagination: ApiMetaLike }
 
-type SmsLogParams = { page?: number; status?: string; phone?: string; from?: string; to?: string }
+type SmsLogParams = { page?: number; page_size?: number; status?: string; phone?: string; from?: string; to?: string }
 type SmsStatsParams = { from?: string; to?: string }
 type SmsRecipientParams = { page?: number; search?: string }
 
@@ -56,8 +56,9 @@ export const smsApi = baseApi.injectEndpoints({
       invalidatesTags: ['SmsSettings'],
     }),
     getSmsLogs: build.query<SmsLogListResponse, SmsLogParams | void>({
-      query: ({ page = 1, status = '', phone = '', from = '', to = '' }: SmsLogParams = {}) => {
+      query: ({ page = 1, page_size, status = '', phone = '', from = '', to = '' }: SmsLogParams = {}) => {
         const p = new URLSearchParams({ page: String(page) })
+        if (page_size) p.set('page_size', String(page_size))
         if (status) p.set('status', status)
         if (phone)  p.set('phone', phone)
         if (from)   p.set('from', from)

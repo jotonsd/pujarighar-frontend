@@ -43,12 +43,12 @@ export default function PromoEmailsAdminPage() {
   const locale = useLocale();
   const isBn = locale === "bn";
   const [form, setForm] = useState(EMPTY_FORM);
-  const [{ page }, setFilters] = useUrlFilters({ page: 1 });
+  const [{ page, limit }, setFilters] = useUrlFilters({ page: 1, limit: 10 });
   const [confirming, setConfirming] = useState(false);
   const [viewItem, setViewItem] = useState<PromoEmail | null>(null);
   const [resendTarget, setResendTarget] = useState<PromoEmail | null>(null);
 
-  const { data, isLoading, isFetching } = useGetPromoEmailsQuery({ page, page_size: 10 });
+  const { data, isLoading, isFetching } = useGetPromoEmailsQuery({ page, page_size: limit });
   const { data: audience } = useGetPromoEmailAudienceQuery(form.email_type);
   const [createPromoEmail, { isLoading: sending }] = useCreatePromoEmailMutation();
   const [resendPromoEmail, { isLoading: resending }] = useResendPromoEmailMutation();
@@ -239,6 +239,8 @@ export default function PromoEmailsAdminPage() {
         totalPages={data?.pagination?.total_pages ?? 1}
         currentPage={page}
         onPageChange={p => setFilters({ page: p })}
+        limit={limit}
+        onLimitChange={l => setFilters({ limit: l, page: 1 })}
         emptyMessage={isBn ? "এখনো কোনো প্রোমো ইমেইল পাঠানো হয়নি।" : "No promo emails sent yet."}
       />
 
