@@ -85,7 +85,12 @@ export default function ProductCard({
     : displayStock > 0;
   const maxStock = Math.max(1, displayStock);
 
-  const _orig     = parseFloat(String(product.unit_price));
+  // original_price (not the raw unit_price field) — for a variant-priced
+  // product, unit_price is often left at 0/meaningless once pricing moves
+  // onto its variants (see Product._fallback_base_price on the backend),
+  // which made `_eff < _orig` always false and silently hid the offer
+  // badge/strikethrough price for exactly those products.
+  const _orig     = parseFloat(String(product.original_price ?? product.unit_price));
   const _eff      = parseFloat(String(product.effective_price));
   const offerDiff = product.active_discount_type && _eff < _orig ? Math.round(_orig - _eff) : 0;
   const offerPct  = product.active_discount_type && _orig > 0   ? Math.round((_orig - _eff) / _orig * 100) : 0;
@@ -310,13 +315,13 @@ export default function ProductCard({
         )}
         <div className="flex items-center justify-between">
           <div>
-            {product.active_discount_type && parseFloat(String(product.effective_price)) < parseFloat(String(product.unit_price)) ? (
+            {product.active_discount_type && parseFloat(String(product.effective_price)) < parseFloat(String(product.original_price ?? product.unit_price)) ? (
               <>
                 <span className="text-amber-700 font-bold">
                   {formatAmount(selection.resolvedVariant?.effective_price ?? product.effective_price, locale, 0)}
                 </span>
                 <span className="text-xs text-muted line-through ml-1.5">
-                  {formatAmount(selection.resolvedVariant?.price_override ?? product.unit_price, locale, 0)}
+                  {formatAmount(selection.resolvedVariant?.price_override ?? product.original_price ?? product.unit_price, locale, 0)}
                 </span>
               </>
             ) : (
@@ -333,7 +338,7 @@ export default function ProductCard({
               : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
           }`}>
             {inStock && displayStock === 1
-              ? (locale === "bn" ? "শেষ একটি বাকি" : "Last one left")
+              ? (locale === "bn" ? "১টি বাকি" : "1 left")
               : (locale === "bn" ? "স্টক" : "Stock")}
           </span>
         </div>
