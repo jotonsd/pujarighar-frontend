@@ -16,9 +16,10 @@ import {
 import { POSProductSkeleton } from "@/components/ui/skeletons";
 import { Product, ProductVariant, ShippingAddress } from "@/lib/types";
 import VariantSelectModal from "@/components/products/VariantSelectModal";
+import PosBillModal from "@/components/admin/orders/PosBillModal";
 import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
-import { CheckCircle2, MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
+import { CheckCircle2, MapPin, Pencil, Plus, Printer, Trash2, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -202,6 +203,7 @@ export default function POSPage() {
   // ── Cart ──────────────────────────────────────────────────────────────────
   const [cart, setCart] = useState<CartLine[]>([]);
   const [variantModalProduct, setVariantModalProduct] = useState<Product | null>(null);
+  const [showBillPreview, setShowBillPreview] = useState(false);
 
   const addLine = (product: Product, variant?: ProductVariant) => {
     const isPackage = product.is_package;
@@ -1059,20 +1061,44 @@ export default function POSPage() {
           )}
         </div>
 
-        <button
-          onClick={handleSubmit}
-          disabled={submitting || cart.length === 0}
-          className="btn-primary w-full py-3 text-base font-bold sticky bottom-2 lg:static shadow-lg lg:shadow-none z-10"
-        >
-          {submitting
-            ? locale === "bn"
-              ? "তৈরি হচ্ছে..."
-              : "Creating..."
-            : locale === "bn"
-              ? `অর্ডার তৈরি করুন • ${formatAmount(grandTotal, locale, 0)}`
-              : `Create Order • ${formatAmount(grandTotal, locale, 0)}`}
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setShowBillPreview(true)}
+            disabled={cart.length === 0}
+            title={locale === "bn" ? "অর্ডার করার আগে বিল প্রিন্ট করুন" : "Print a bill before placing the order"}
+            className="btn-secondary px-4 py-3 shrink-0 disabled:opacity-50"
+          >
+            <Printer className="w-5 h-5" />
+          </button>
+          <button
+            onClick={handleSubmit}
+            disabled={submitting || cart.length === 0}
+            className="btn-primary flex-1 py-3 text-base font-bold sticky bottom-2 lg:static shadow-lg lg:shadow-none z-10"
+          >
+            {submitting
+              ? locale === "bn"
+                ? "তৈরি হচ্ছে..."
+                : "Creating..."
+              : locale === "bn"
+                ? `অর্ডার তৈরি করুন • ${formatAmount(grandTotal, locale, 0)}`
+                : `Create Order • ${formatAmount(grandTotal, locale, 0)}`}
+          </button>
+        </div>
       </div>
+      {showBillPreview && (
+        <PosBillModal
+          locale={locale}
+          cart={cart}
+          customerName={customer.name_bn}
+          customerPhone={customer.phone}
+          customerAddress={customer.address_bn}
+          subtotal={subtotal}
+          discountAmount={discountAmount}
+          deliveryCharge={deliveryCharge}
+          grandTotal={grandTotal}
+          onClose={() => setShowBillPreview(false)}
+        />
+      )}
       {variantModalProduct && (
         <VariantSelectModal
           product={variantModalProduct}
