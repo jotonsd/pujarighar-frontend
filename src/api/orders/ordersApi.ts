@@ -178,9 +178,9 @@ export const ordersApi = baseApi.injectEndpoints({
       invalidatesTags: (_r, _e, { id }) => ['Orders', { type: 'Order', id }],
     }),
 
-    detectShippingLocation: build.mutation<{ district: string; thana: string; post_code: string }, string>({
+    detectShippingLocation: build.mutation<{ district: string; thana: string; post_code: string; formatted_address: string }, string>({
       query: id => ({ url: `/api/orders/${id}/detect-shipping-location/`, method: 'POST' }),
-      transformResponse: (res: { data: { district: string; thana: string; post_code: string } }) => res.data,
+      transformResponse: (res: { data: { district: string; thana: string; post_code: string; formatted_address: string } }) => res.data,
     }),
 
     addOrderItem: build.mutation<SalesOrder, { id: string; product_id: string; quantity: number; variant_id?: string }>({
@@ -189,8 +189,12 @@ export const ordersApi = baseApi.injectEndpoints({
       invalidatesTags: (_r, _e, { id }) => ['Orders', { type: 'Order', id }],
     }),
 
-    updateOrderItemQuantity: build.mutation<SalesOrder, { id: string; item_id: string; quantity: number }>({
-      query: ({ id, item_id, quantity }) => ({ url: `/api/orders/${id}/items/${item_id}/update/`, method: 'PATCH', body: { quantity } }),
+    updateOrderItemQuantity: build.mutation<SalesOrder, { id: string; item_id: string; quantity?: number; unit_price?: number }>({
+      query: ({ id, item_id, quantity, unit_price }) => ({
+        url: `/api/orders/${id}/items/${item_id}/update/`,
+        method: 'PATCH',
+        body: { ...(quantity !== undefined && { quantity }), ...(unit_price !== undefined && { unit_price }) },
+      }),
       transformResponse: (res: { data: SalesOrder }) => res.data,
       invalidatesTags: (_r, _e, { id }) => ['Orders', { type: 'Order', id }],
     }),

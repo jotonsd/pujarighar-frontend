@@ -146,22 +146,26 @@ export default function OrderItems({ order }: Props) {
   const canEditQty = ["PENDING", "CONFIRMED"].includes(order.status) && order.payment_status !== "PAID";
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editQty, setEditQty] = useState("");
+  const [editPrice, setEditPrice] = useState("");
   const [updateQuantity, { isLoading: saving }] = useUpdateOrderItemQuantityMutation();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteItem, { isLoading: deleting }] = useDeleteOrderItemMutation();
 
-  const startEdit = (itemId: string, currentQty: string) => {
+  const startEdit = (itemId: string, currentQty: string, currentPrice: string) => {
     setEditingId(itemId);
     setEditQty(String(Math.round(parseFloat(currentQty))));
+    setEditPrice(currentPrice);
   };
 
   const saveEdit = async (itemId: string) => {
     const qty = Number(editQty);
+    const price = Number(editPrice);
     if (!qty || qty <= 0) return;
+    if (!editPrice || price < 0) return;
     try {
-      await updateQuantity({ id: order.id, item_id: itemId, quantity: qty }).unwrap();
+      await updateQuantity({ id: order.id, item_id: itemId, quantity: qty, unit_price: price }).unwrap();
       setEditingId(null);
-      toast.success(locale === "bn" ? "পরিমাণ পরিবর্তন হয়েছে" : "Quantity updated");
+      toast.success(locale === "bn" ? "পণ্য পরিবর্তন হয়েছে" : "Item updated");
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, locale));
     }
@@ -234,14 +238,30 @@ export default function OrderItems({ order }: Props) {
                     </td>
                     <td className="py-2 px-1 text-center">
                       {editingId === item.id ? (
+                        <input
+                          type="number"
+                          min="1"
+                          value={editQty}
+                          onChange={e => setEditQty(e.target.value)}
+                          className="w-14 px-1.5 py-0.5 text-xs border border-amber-300 dark:border-amber-700 rounded focus:outline-none focus:ring-1 focus:ring-amber-400"
+                          autoFocus
+                        />
+                      ) : (
+                        <span className="font-bold text-muted">
+                          {formatNumber(Math.round(parseFloat(item.quantity)), locale)}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 px-1 text-right">
+                      {editingId === item.id ? (
                         <span className="inline-flex items-center gap-1">
                           <input
                             type="number"
-                            min="1"
-                            value={editQty}
-                            onChange={e => setEditQty(e.target.value)}
-                            className="w-14 px-1.5 py-0.5 text-xs border border-amber-300 dark:border-amber-700 rounded focus:outline-none focus:ring-1 focus:ring-amber-400"
-                            autoFocus
+                            min="0"
+                            step="0.01"
+                            value={editPrice}
+                            onChange={e => setEditPrice(e.target.value)}
+                            className="w-20 px-1.5 py-0.5 text-xs border border-amber-300 dark:border-amber-700 rounded text-right focus:outline-none focus:ring-1 focus:ring-amber-400"
                           />
                           <button onClick={() => saveEdit(item.id)} disabled={saving} className="text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-400 disabled:opacity-40">
                             <Check className="w-3.5 h-3.5" />
@@ -250,14 +270,7 @@ export default function OrderItems({ order }: Props) {
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </span>
-                      ) : (
-                        <span className="font-bold text-muted">
-                          {formatNumber(Math.round(parseFloat(item.quantity)), locale)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2 px-1 text-right">
-                      {discounted ? (
+                      ) : discounted ? (
                         <>
                           <span className="line-through text-muted mr-1">{formatAmount(item.original_unit_price!, locale)}</span>
                           <span className="text-muted">{formatAmount(item.unit_price, locale)}</span>
@@ -273,9 +286,9 @@ export default function OrderItems({ order }: Props) {
                       <td className="py-2 px-1">
                         <div className="flex items-center gap-1.5 justify-end">
                           <button
-                            onClick={() => startEdit(item.id, item.quantity)}
+                            onClick={() => startEdit(item.id, item.quantity, item.unit_price)}
                             className="text-muted hover:text-amber-700 dark:hover:text-amber-400"
-                            title={locale === "bn" ? "পরিমাণ সম্পাদনা করুন" : "Edit quantity"}
+                            title={locale === "bn" ? "পরিমাণ/দাম সম্পাদনা করুন" : "Edit quantity/price"}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>

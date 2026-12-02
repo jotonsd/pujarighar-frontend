@@ -45,23 +45,22 @@ export default function OrderShipping({ order }: Props) {
 
   const handleDetectLocation = async () => {
     try {
-      const { district, thana, post_code } = await detectLocation(order.id).unwrap()
-      if (!district && !thana && !post_code) {
+      const { district, thana, post_code, formatted_address } = await detectLocation(order.id).unwrap()
+      if (!district && !thana && !post_code && !formatted_address) {
         toast.error(isBn ? 'ঠিকানা থেকে শনাক্ত করা যায়নি' : 'Could not detect from the address')
         return
       }
-      const next = {
-        ...form,
-        shipping_district:  district  || form.shipping_district,
-        shipping_thana:     thana     || form.shipping_thana,
-        shipping_post_code: post_code || form.shipping_post_code,
-      }
-      setForm(next)
-      // Saved immediately, not just filled in — "refresh" here means the
-      // order's actual District/Thana/Post Code are updated, not a draft
-      // the admin still has to separately confirm with Save.
-      await updateShipping({ id: order.id, ...next }).unwrap()
-      toast.success(isBn ? 'জেলা/থানা/পোস্ট কোড শনাক্ত ও সংরক্ষণ হয়েছে' : 'District/Thana/Post Code detected and saved')
+      // Just a suggestion — fills the fields for the admin to review/edit,
+      // but doesn't save on its own; they still confirm with the regular
+      // Save button below, same as any other manual edit to this form.
+      setForm(p => ({
+        ...p,
+        shipping_address_bn: formatted_address || p.shipping_address_bn,
+        shipping_district:   district  || p.shipping_district,
+        shipping_thana:      thana     || p.shipping_thana,
+        shipping_post_code:  post_code || p.shipping_post_code,
+      }))
+      toast.success(isBn ? 'ঠিকানার পরামর্শ দেওয়া হয়েছে — সংরক্ষণ করতে Save চাপুন' : 'Suggested address filled in — click Save to confirm')
     } catch {
       toast.error(isBn ? 'শনাক্ত করতে ব্যর্থ হয়েছে' : 'Detection failed')
     }
@@ -119,7 +118,7 @@ export default function OrderShipping({ order }: Props) {
           />
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted">
-              {isBn ? 'ঠিকানা থেকে জেলা, থানা ও পোস্ট কোড স্বয়ংক্রিয়ভাবে শনাক্ত করুন' : 'Auto-detect district, thana & post code from the address'}
+              {isBn ? 'AI দিয়ে ঠিকানা সাজানো ও জেলা, থানা, পোস্ট কোডের পরামর্শ নিন' : 'Get an AI suggestion for a cleaner address, district, thana & post code'}
             </p>
             <button
               type="button"
