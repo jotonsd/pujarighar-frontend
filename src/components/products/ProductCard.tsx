@@ -79,10 +79,16 @@ export default function ProductCard({
   };
 
   const name = localName(product.name_bn, product.name_en, locale === "bn");
-  const displayStock = selection.resolvedVariant ? Number(selection.resolvedVariant.stock_on_hand) : Number(product.stock_on_hand);
-  const inStock = selection.hasVariants
-    ? (!selection.isComplete ? true : (!!selection.resolvedVariant && displayStock > 0))
-    : displayStock > 0;
+  // product.stock_on_hand is already the combined total across every active
+  // variant (see Product.stock_on_hand on the backend) — the card itself
+  // never lets the shopper actually pick a color/size (that only happens in
+  // the Add-to-Cart modal below), so using useVariantSelection's
+  // auto-picked *default* variant's own stock here was showing/gating on
+  // whichever variant happened to be first, not the product's real combined
+  // availability (e.g. "1 left" when the other four colors still had stock,
+  // or vice versa — "out of stock" when other colors didn't).
+  const displayStock = Number(product.stock_on_hand);
+  const inStock = displayStock > 0;
   const maxStock = Math.max(1, displayStock);
 
   // original_price (not the raw unit_price field) — for a variant-priced
