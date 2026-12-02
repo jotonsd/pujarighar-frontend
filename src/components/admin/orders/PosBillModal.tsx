@@ -63,11 +63,20 @@ export default function PosBillModal({
     grand_total: grandTotal,
     items: cart.map(line => {
       const price = parseFloat(line.variant ? line.variant.effective_price : line.product.effective_price);
+      // Pre-discount base price for this exact line — a variant's own
+      // price_override if it has one, else the product's own fallback base
+      // price (mirrors ProductVariant.effective_price's / Product.effective_price's
+      // own base-price resolution) — so an active product/variant discount
+      // shows up on the bill instead of disappearing into a lower unit price.
+      const originalPrice = line.variant
+        ? parseFloat(line.variant.price_override ?? line.product.unit_price)
+        : parseFloat(line.product.original_price ?? line.product.unit_price);
       return {
         name: localName(line.product.name_bn, line.product.name_en, isBn),
         variant_label: line.variant ? localName(line.variant.label_bn, line.variant.label_en, isBn) : "",
         qty: line.quantity,
         unit_price: price,
+        original_unit_price: originalPrice,
         line_total: price * line.quantity,
       };
     }),
