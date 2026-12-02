@@ -1,9 +1,13 @@
 "use client";
 
-import { useGetSiteSettingsQuery } from "@/api/settings/settingsApi";
+import { toast } from "@/store/toastStore";
 import { Product, ProductVariant } from "@/lib/types";
-import { formatAmount, formatDate, localName } from "@/utils/format";
-import { Printer, X } from "lucide-react";
+import { localName } from "@/utils/format";
+import Cookies from "js-cookie";
+import { Download, Loader, Printer, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 interface CartLine {
   product: Product;
@@ -26,11 +30,10 @@ interface Props {
 
 // A draft bill/quote for whatever's currently in the POS cart — printed to
 // show/send a customer BEFORE the order is actually placed (no SalesOrder
-// exists yet at this point). Deliberately a separate, much simpler
-// client-rendered component from InvoiceModal (which fetches a real PDF
-// for an already-created order) — this one has nothing to fetch, it just
-// renders the live cart state, and is clearly labelled "not an official
-// receipt" so it's never confused with the real post-order invoice.
+// exists yet at this point). Mirrors InvoiceModal's pattern exactly (fetch
+// a backend-rendered PDF into an iframe, Print via contentWindow.print())
+// rather than a client-side window.print(), since that approach's print-CSS
+// scoping produced blank/multi-page output.
 export default function PosBillModal({
   locale,
   cart,
@@ -44,32 +47,116 @@ export default function PosBillModal({
   onClose,
 }: Props) {
   const isBn = locale === "bn";
-  const { data: siteSettings } = useGetSiteSettingsQuery();
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
-  const companyName = siteSettings ? localName(siteSettings.company_name_bn, siteSettings.company_name_en, isBn) : "";
-  const companyAddress = siteSettings ? localName(siteSettings.address_bn, siteSettings.address_en, isBn) : "";
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+
+  const buildPayload = () => ({
+    customer_name: customerName,
+    customer_phone: customerPhone,
+    customer_address: customerAddress,
+    subtotal,
+    discount_amount: discountAmount,
+    delivery_charge: deliveryCharge,
+    grand_total: grandTotal,
+    items: cart.map(line => {
+      const price = parseFloat(line.variant ? line.variant.effective_price : line.product.effective_price);
+      return {
+        name: localName(line.product.name_bn, line.product.name_en, isBn),
+        variant_label: line.variant ? localName(line.variant.label_bn, line.variant.label_en, isBn) : "",
+        qty: line.quantity,
+        unit_price: price,
+        line_total: price * line.quantity,
+      };
+    }),
+  });
+
+  useEffect(() => {
+    let objectUrl = "";
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      try {
+        const token = Cookies.get("access_token");
+        const res = await fetch(`${API_BASE}/api/orders/pos-draft-bill/?lang=${locale}&disposition=inline`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(buildPayload()),
+        });
+        if (!res.ok) throw new Error("Failed");
+        const blob = await res.blob();
+        if (!cancelled) {
+          objectUrl = URL.createObjectURL(blob);
+          setPdfUrl(objectUrl);
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error(isBn ? "বিল লোড ব্যর্থ হয়েছে" : "Failed to load bill");
+          onClose();
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleDownload = async () => {
+    setDownloading(true);
+    try {
+      const token = Cookies.get("access_token");
+      const res = await fetch(`${API_BASE}/api/orders/pos-draft-bill/?lang=${locale}&disposition=attachment`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      if (!res.ok) throw new Error("Failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "draft-bill.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(isBn ? "বিল ডাউনলোড হয়েছে" : "Bill downloaded");
+    } catch {
+      toast.error(isBn ? "ডাউনলোড ব্যর্থ হয়েছে" : "Download failed");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handlePrint = () => iframeRef.current?.contentWindow?.print();
 
   return (
-    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/50 px-4 print:hidden">
-      <style jsx global>{`
-        @media print {
-          @page { size: A4; margin: 12mm; }
-          body * { visibility: hidden; }
-          #pos-bill-print-area, #pos-bill-print-area * { visibility: visible; }
-          #pos-bill-print-area { position: absolute; inset: 0; }
-        }
-      `}</style>
+    <div className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/50 px-4">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-3xl flex flex-col" style={{ height: "90vh" }}>
+        <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0 gap-3 flex-wrap">
+          <h2 className="font-semibold text-body shrink-0">{isBn ? "বিল প্রিভিউ" : "Bill Preview"}</h2>
 
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg flex flex-col" style={{ maxHeight: "90vh" }}>
-        <div className="flex items-center justify-between px-5 py-3 border-b border-border shrink-0">
-          <h2 className="font-semibold text-body">{isBn ? "বিল প্রিভিউ" : "Bill Preview"}</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition-colors"
+              onClick={handlePrint}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-xs font-medium text-muted hover:bg-surface-alt transition-colors disabled:opacity-40"
             >
               <Printer className="w-3.5 h-3.5" />
-              {isBn ? "প্রিন্ট করুন" : "Print"}
+              {isBn ? "প্রিন্ট" : "Print"}
+            </button>
+            <button
+              onClick={handleDownload}
+              disabled={downloading || loading}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition-colors disabled:opacity-40"
+            >
+              {downloading ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              {isBn ? "ডাউনলোড" : "Download"}
             </button>
             <button onClick={onClose} className="text-muted hover:text-body ml-1">
               <X className="w-5 h-5" />
@@ -77,82 +164,14 @@ export default function PosBillModal({
           </div>
         </div>
 
-        <div className="overflow-y-auto p-6" id="pos-bill-print-area">
-          <div className="text-center mb-4">
-            <h1 className="text-lg font-bold text-body">{companyName}</h1>
-            {companyAddress && <p className="text-xs text-muted">{companyAddress}</p>}
-            {siteSettings?.contact_phone && <p className="text-xs text-muted">{siteSettings.contact_phone}</p>}
-          </div>
-
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-dashed border-border">
-            <div>
-              <p className="text-sm font-bold text-body">{isBn ? "বিল / কোটেশন" : "Bill / Quotation"}</p>
-              <p className="text-[11px] text-muted">{formatDate(new Date().toISOString(), locale)}</p>
+        <div className="flex-1 min-h-0 bg-surface-alt rounded-b-2xl overflow-hidden">
+          {loading ? (
+            <div className="h-full flex items-center justify-center">
+              <Loader className="w-8 h-8 animate-spin text-amber-500 dark:text-amber-400" />
             </div>
-            <div className="text-right text-xs">
-              {customerName && <p className="font-medium text-body">{customerName}</p>}
-              {customerPhone && <p className="text-muted">{customerPhone}</p>}
-              {customerAddress && <p className="text-muted max-w-[180px]">{customerAddress}</p>}
-            </div>
-          </div>
-
-          <table className="w-full text-sm mb-4">
-            <thead>
-              <tr className="border-b border-border text-xs text-muted">
-                <th className="text-left py-1.5 font-semibold">{isBn ? "পণ্য" : "Item"}</th>
-                <th className="text-center py-1.5 font-semibold w-12">{isBn ? "পরিমাণ" : "Qty"}</th>
-                <th className="text-right py-1.5 font-semibold w-20">{isBn ? "দাম" : "Price"}</th>
-                <th className="text-right py-1.5 font-semibold w-20">{isBn ? "মোট" : "Total"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cart.map((line, i) => {
-                const price = parseFloat(line.variant ? line.variant.effective_price : line.product.effective_price);
-                const name = localName(line.product.name_bn, line.product.name_en, isBn);
-                const variantLabel = line.variant ? localName(line.variant.label_bn, line.variant.label_en, isBn) : "";
-                return (
-                  <tr key={i} className="border-b border-border/50">
-                    <td className="py-2 pr-2">
-                      <p className="text-body">{name}</p>
-                      {variantLabel && <p className="text-[11px] text-muted">{variantLabel}</p>}
-                    </td>
-                    <td className="text-center py-2">{line.quantity}</td>
-                    <td className="text-right py-2">{formatAmount(price, locale, 0)}</td>
-                    <td className="text-right py-2 font-medium">{formatAmount(price * line.quantity, locale, 0)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <div className="space-y-1 text-sm ml-auto max-w-[220px]">
-            <div className="flex justify-between">
-              <span className="text-muted">{isBn ? "সাবটোটাল" : "Subtotal"}</span>
-              <span className="text-body">{formatAmount(subtotal, locale, 0)}</span>
-            </div>
-            {discountAmount > 0 && (
-              <div className="flex justify-between">
-                <span className="text-muted">{isBn ? "ছাড়" : "Discount"}</span>
-                <span className="text-red-600">-{formatAmount(discountAmount, locale, 0)}</span>
-              </div>
-            )}
-            {deliveryCharge > 0 && (
-              <div className="flex justify-between">
-                <span className="text-muted">{isBn ? "ডেলিভারি চার্জ" : "Delivery"}</span>
-                <span className="text-body">{formatAmount(deliveryCharge, locale, 0)}</span>
-              </div>
-            )}
-            <div className="flex justify-between pt-1.5 mt-1 border-t border-border font-bold text-base">
-              <span className="text-body">{isBn ? "সর্বমোট" : "Grand Total"}</span>
-              <span className="text-amber-700 dark:text-amber-400">{formatAmount(grandTotal, locale, 0)}</span>
-            </div>
-          </div>
-
-          <p className="text-[11px] text-muted text-center mt-6">
-            {isBn
-              ? "এটি একটি খসড়া বিল — এখনো অর্ডার তৈরি হয়নি। এটি কোনো সরকারি/অফিসিয়াল রসিদ নয়।"
-              : "This is a draft bill — no order has been placed yet. Not an official receipt."}
-          </p>
+          ) : pdfUrl ? (
+            <iframe ref={iframeRef} src={pdfUrl} className="w-full h-full border-0 rounded-b-2xl" title="Bill Preview" />
+          ) : null}
         </div>
       </div>
     </div>
