@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Pencil, RefreshCw } from 'lucide-react'
+import { Check, Pencil, Sparkles, X } from 'lucide-react'
 import { SalesOrder } from '@/lib/types'
 import CopyButton from '@/components/ui/CopyButton'
 import { FloatingInput } from '@/components/ui/forms'
@@ -40,6 +40,14 @@ export default function OrderShipping({ order }: Props) {
   const [updateShipping, { isLoading: saving }] = useUpdateShippingMutation()
   const [detectLocation, { isLoading: detecting }] = useDetectShippingLocationMutation()
 
+  // District/Thana/Post Code are low-risk, short fields — auto-filled
+  // straight into the form like any other detected field, no confirmation
+  // needed. The reformatted ADDRESS TEXT is a bigger, more visible rewrite
+  // of what the customer actually typed, so that one stays a suggestion the
+  // admin reviews and explicitly accepts ("Use this") before it replaces
+  // anything in the address textarea.
+  const [addressSuggestion, setAddressSuggestion] = useState<string | null>(null)
+
   const f = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm(p => ({ ...p, [k]: e.target.value }))
 
@@ -50,20 +58,22 @@ export default function OrderShipping({ order }: Props) {
         toast.error(isBn ? 'ঠিকানা থেকে শনাক্ত করা যায়নি' : 'Could not detect from the address')
         return
       }
-      // Just a suggestion — fills the fields for the admin to review/edit,
-      // but doesn't save on its own; they still confirm with the regular
-      // Save button below, same as any other manual edit to this form.
       setForm(p => ({
         ...p,
-        shipping_address_bn: formatted_address || p.shipping_address_bn,
-        shipping_district:   district  || p.shipping_district,
-        shipping_thana:      thana     || p.shipping_thana,
-        shipping_post_code:  post_code || p.shipping_post_code,
+        shipping_district:  district  || p.shipping_district,
+        shipping_thana:     thana     || p.shipping_thana,
+        shipping_post_code: post_code || p.shipping_post_code,
       }))
-      toast.success(isBn ? 'ঠিকানার পরামর্শ দেওয়া হয়েছে — সংরক্ষণ করতে Save চাপুন' : 'Suggested address filled in — click Save to confirm')
+      setAddressSuggestion(formatted_address || null)
     } catch {
       toast.error(isBn ? 'শনাক্ত করতে ব্যর্থ হয়েছে' : 'Detection failed')
     }
+  }
+
+  const applyAddressSuggestion = () => {
+    if (!addressSuggestion) return
+    setForm(p => ({ ...p, shipping_address_bn: addressSuggestion }))
+    setAddressSuggestion(null)
   }
 
   const handleSave = async () => {
@@ -118,7 +128,7 @@ export default function OrderShipping({ order }: Props) {
           />
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted">
-              {isBn ? 'AI দিয়ে ঠিকানা সাজানো ও জেলা, থানা, পোস্ট কোডের পরামর্শ নিন' : 'Get an AI suggestion for a cleaner address, district, thana & post code'}
+              {isBn ? 'জেলা, থানা, পোস্ট কোড স্বয়ংক্রিয়ভাবে পূরণ হবে ও ঠিকানার পরামর্শ দেখাবে' : 'Auto-fills district, thana & post code, and suggests a cleaner address'}
             </p>
             <button
               type="button"
@@ -126,10 +136,39 @@ export default function OrderShipping({ order }: Props) {
               disabled={detecting || saving}
               className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-400 border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/40 px-2.5 py-1 rounded-lg transition-colors disabled:opacity-60"
             >
-              <RefreshCw className={`w-3 h-3 ${detecting ? 'animate-spin' : ''}`} />
-              {detecting ? (isBn ? 'শনাক্ত হচ্ছে...' : 'Detecting...') : (isBn ? 'রিফ্রেশ' : 'Refresh')}
+              <Sparkles className={`w-3 h-3 ${detecting ? 'animate-pulse' : ''}`} />
+              {detecting ? (isBn ? 'পরামর্শ আসছে...' : 'Suggesting...') : (isBn ? 'পরামর্শ নিন' : 'Suggest')}
             </button>
           </div>
+
+          {addressSuggestion && (
+            <div className="rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                <Sparkles className="w-3.5 h-3.5" />
+                {isBn ? 'AI পরামর্শকৃত ঠিকানা' : 'AI-suggested address'}
+              </div>
+              <p className="text-sm text-body">{addressSuggestion}</p>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={applyAddressSuggestion}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 px-2.5 py-1.5 rounded-lg transition-colors"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {isBn ? 'এটি ব্যবহার করুন' : 'Use this'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddressSuggestion(null)}
+                  className="inline-flex items-center gap-1 text-xs text-muted hover:text-body px-2.5 py-1.5 rounded-lg transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  {isBn ? 'বাতিল' : 'Dismiss'}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-3 gap-3">
             <FloatingInput
               label={isBn ? 'জেলা' : 'District'}
@@ -151,7 +190,7 @@ export default function OrderShipping({ order }: Props) {
             <button onClick={handleSave} disabled={saving} className="btn-primary flex-1 text-sm">
               {saving ? (isBn ? 'সংরক্ষণ...' : 'Saving...') : (isBn ? 'সংরক্ষণ করুন' : 'Save')}
             </button>
-            <button onClick={() => setEditing(false)} disabled={saving} className="btn-secondary flex-1 text-sm">
+            <button onClick={() => { setEditing(false); setAddressSuggestion(null) }} disabled={saving} className="btn-secondary flex-1 text-sm">
               {isBn ? 'বাতিল' : 'Cancel'}
             </button>
           </div>
