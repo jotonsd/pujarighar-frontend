@@ -2,6 +2,8 @@
 // Sourced from /return-policy (24h window, damaged/incorrect/defective items only)
 // and the live delivery-charges API (cost) — do not fabricate values here.
 
+import { FACEBOOK_PAGE_ID } from "@/utils/contact";
+
 export function getMerchantReturnPolicy() {
   return {
     "@type": "MerchantReturnPolicy",
@@ -119,6 +121,12 @@ export function getOrganizationSchema(settings: SiteSettingForSchema, isBn: bool
     name: isBn ? settings.company_name_bn : settings.company_name_en,
     url: siteUrl,
     ...(settings.logo ? { logo: settings.logo } : {}),
+    // Links the brand to its other known profiles across the web — one of
+    // the strongest signals search engines (and, by extension, an AI
+    // assistant grounding its answer in search results) use to recognize
+    // "this is a real, established entity" rather than just a bare domain
+    // name with no corroborating presence elsewhere.
+    sameAs: [`https://www.facebook.com/${FACEBOOK_PAGE_ID}`],
     ...(settings.contact_phone || settings.contact_email
       ? {
           contactPoint: {
