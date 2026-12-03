@@ -599,6 +599,9 @@ export interface SalesOrder {
   courier_consignment: CourierConsignment | null
   exchanges: ExchangeSummary[]
   exchanged_from: ExchangedFromRef | null
+  // Admin-only — null for every other role (customer, warehouse, delivery)
+  // viewing this same order, even though they hit the same serializer.
+  net_profit?: string | null
   created_at: string
   updated_at: string
 }

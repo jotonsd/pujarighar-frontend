@@ -5,6 +5,7 @@ import Toaster from "@/components/ui/Toaster";
 import SupportLauncherButton from "@/components/support/SupportLauncherButton";
 import SupportChatWidget from "@/components/support/SupportChatWidget";
 import PromoPopupModal from "@/components/home/PromoPopupModal";
+import { locales } from "@/lib/i18n";
 
 // Staff-facing areas (admin panel, the delivery-person app view) never show
 // customer-facing widgets — the promo popup, or Brahman AI's launcher/chat
@@ -25,7 +26,12 @@ export default function SiteChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const segment = pathname?.split("/")[2];
+  // middleware.ts's `localePrefix: 'as-needed'` means the default locale
+  // (bn) is served unprefixed (/admin/...) while others keep their prefix
+  // (/en/admin/...) — so the real route segment isn't at a fixed index,
+  // it's whatever comes right after an optional leading locale segment.
+  const pathParts = pathname?.split("/").filter(Boolean) ?? [];
+  const segment = locales.includes(pathParts[0] as (typeof locales)[number]) ? pathParts[1] : pathParts[0];
   const isMaintenance = segment === "maintenance";
   const showPopup = !NO_POPUP_SEGMENTS.includes(segment ?? "");
   const showCustomerWidgets = !STAFF_SEGMENTS.includes(segment ?? "");

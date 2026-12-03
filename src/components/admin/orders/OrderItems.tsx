@@ -392,6 +392,17 @@ export default function OrderItems({ order }: Props) {
             {formatAmount(order.grand_total, locale)}
           </span>
         </div>
+        {order.net_profit != null && (
+          <div className="flex justify-between text-sm pt-1.5 mt-1 border-t border-dashed border-border">
+            <span className="text-muted">
+              {locale === "bn" ? "নিট মুনাফা" : "Net Profit"}
+              <span className="text-[10px] text-muted ml-1">({locale === "bn" ? "শুধু এডমিন" : "admin only"})</span>
+            </span>
+            <span className={`font-bold ${parseFloat(order.net_profit) >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+              {formatAmount(order.net_profit, locale)}
+            </span>
+          </div>
+        )}
       </div>
 
       {deletingId && (
