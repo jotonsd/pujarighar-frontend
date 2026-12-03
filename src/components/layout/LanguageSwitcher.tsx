@@ -6,6 +6,7 @@ import Cookies from 'js-cookie'
 import { useEffect, useState } from 'react'
 import api from '@/lib/api'
 import { useAuthStore } from '@/store/authStore'
+import { locales, defaultLocale } from '@/lib/i18n'
 
 export default function LanguageSwitcher() {
   const locale = useLocale()
@@ -34,7 +35,16 @@ export default function LanguageSwitcher() {
       } catch {}
     }
 
-    const newPath = path.replace(`/${locale}`, `/${next}`)
+    // middleware.ts's `localePrefix: 'as-needed'` means the default locale
+    // (bn) is served unprefixed — a plain `path.replace(`/${locale}`, ...)`
+    // silently no-ops when the current path has no prefix to find at all
+    // (i.e. switching AWAY from bn did nothing). Strip whatever prefix is
+    // actually there (if any), then add the new one back only if it's not
+    // the default, mirroring the middleware's own scheme exactly.
+    const parts = path.split('/').filter(Boolean)
+    const hasPrefix = (locales as readonly string[]).includes(parts[0])
+    const rest = hasPrefix ? parts.slice(1) : parts
+    const newPath = '/' + (next === defaultLocale ? rest : [next, ...rest]).join('/')
     router.push(newPath)
   }
 
