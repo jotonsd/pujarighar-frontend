@@ -62,8 +62,13 @@ function GeneralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolea
   const [faviconFiles, setFaviconFiles] = useState<File[]>([]);
   const [logoPrev,     setLogoPrev]     = useState<string | null>(settings.logo);
   const [faviconPrev,  setFaviconPrev]  = useState<string | null>(settings.favicon);
+  // Guards against a refetch triggered by saving a DIFFERENT settings panel
+  // (every panel shares the same 'SiteSettings' cache tag) silently wiping
+  // an in-progress, unsaved edit in THIS panel.
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       company_name_bn: settings.company_name_bn,
       company_name_en: settings.company_name_en,
@@ -81,8 +86,10 @@ function GeneralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolea
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
   const f = (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      dirtyRef.current = true;
       setForm(p => ({ ...p, [key]: e.target.value }));
+    };
 
   const handleSave = async () => {
     try {
@@ -91,6 +98,7 @@ function GeneralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolea
       if (logoFiles[0])    fd.append("logo",    logoFiles[0]);
       if (faviconFiles[0]) fd.append("favicon", faviconFiles[0]);
       await update(fd).unwrap();
+      dirtyRef.current = false;
       setLogoFiles([]);
       setFaviconFiles([]);
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
@@ -139,7 +147,7 @@ function GeneralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolea
         <p className="text-xs font-semibold text-muted">{isBn ? "লগইন পদ্ধতি" : "Login Methods"}</p>
         <label className="flex items-start gap-3 cursor-pointer select-none">
           <div
-            onClick={() => setForm(p => ({ ...p, google_login_enabled: !p.google_login_enabled }))}
+            onClick={() => { dirtyRef.current = true; setForm(p => ({ ...p, google_login_enabled: !p.google_login_enabled })); }}
             className={`mt-0.5 w-10 h-5 rounded-full transition-colors relative shrink-0 ${form.google_login_enabled ? "bg-amber-600" : "bg-surface-alt"}`}
           >
             <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.google_login_enabled ? "translate-x-5" : ""}`} />
@@ -155,7 +163,7 @@ function GeneralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolea
         </label>
         <label className="flex items-start gap-3 cursor-pointer select-none">
           <div
-            onClick={() => setForm(p => ({ ...p, facebook_login_enabled: !p.facebook_login_enabled }))}
+            onClick={() => { dirtyRef.current = true; setForm(p => ({ ...p, facebook_login_enabled: !p.facebook_login_enabled })); }}
             className={`mt-0.5 w-10 h-5 rounded-full transition-colors relative shrink-0 ${form.facebook_login_enabled ? "bg-amber-600" : "bg-surface-alt"}`}
           >
             <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.facebook_login_enabled ? "translate-x-5" : ""}`} />
@@ -240,7 +248,10 @@ function MailPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }
     email_default_from:  settings.email_default_from ?? "",
   });
 
+  const dirtyRef = useRef(false);
+
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       email_host:          settings.email_host ?? "",
       email_port:          String(settings.email_port ?? 587),
@@ -254,8 +265,10 @@ function MailPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
   const f = (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dirtyRef.current = true;
       setForm(p => ({ ...p, [key]: e.target.value }));
+    };
 
   const handleSave = async () => {
     try {
@@ -267,6 +280,7 @@ function MailPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }
         email_use_tls:       form.email_use_tls,
         email_default_from:  form.email_default_from,
       }).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -294,7 +308,7 @@ function MailPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }
       <FloatingInput label={isBn ? "ডিফল্ট প্রেরক ইমেইল" : "Default From Email"} value={form.email_default_from} onChange={f("email_default_from")} placeholder="pujarigharbd@gmail.com" />
       <label className="flex items-center gap-3 cursor-pointer select-none">
         <div
-          onClick={() => setForm(p => ({ ...p, email_use_tls: !p.email_use_tls }))}
+          onClick={() => { dirtyRef.current = true; setForm(p => ({ ...p, email_use_tls: !p.email_use_tls })); }}
           className={`w-10 h-5 rounded-full transition-colors relative ${form.email_use_tls ? "bg-amber-600" : "bg-surface-alt"}`}
         >
           <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.email_use_tls ? "translate-x-5" : ""}`} />
@@ -311,8 +325,10 @@ function MailPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }
 // ── Referral panel ─────────────────────────────────────────────────────────────
 function ReferralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boolean }) {
   const [amount, setAmount] = useState(settings.referral_bonus_amount ?? "8.00");
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
+    if (dirtyRef.current) return;
     setAmount(settings.referral_bonus_amount ?? "8.00");
   }, [settings]);
 
@@ -321,6 +337,7 @@ function ReferralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
   const handleSave = async () => {
     try {
       await update({ referral_bonus_amount: amount }).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -335,7 +352,7 @@ function ReferralPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
         min="0"
         step="0.01"
         value={amount}
-        onChange={e => setAmount(e.target.value)}
+        onChange={e => { dirtyRef.current = true; setAmount(e.target.value); }}
       />
       <p className="text-xs text-muted">
         {isBn
@@ -356,7 +373,10 @@ function FirstOrderDiscountPanel({ settings, isBn }: { settings: SiteSettings; i
     free_delivery_min_subtotal: settings.free_delivery_min_subtotal ?? "0",
   });
 
+  const dirtyRef = useRef(false);
+
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       first_order_discount_percent: settings.first_order_discount_percent ?? "20.00",
       free_delivery_min_subtotal: settings.free_delivery_min_subtotal ?? "0",
@@ -365,12 +385,15 @@ function FirstOrderDiscountPanel({ settings, isBn }: { settings: SiteSettings; i
 
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
-  const f = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const f = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    dirtyRef.current = true;
     setForm(p => ({ ...p, [key]: e.target.value }));
+  };
 
   const handleSave = async () => {
     try {
       await update(form).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -652,7 +675,10 @@ function TelegramPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
     telegram_courier_chat_id: settings.telegram_courier_chat_id ?? "",
   });
 
+  const dirtyRef = useRef(false);
+
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       telegram_bot_token: "",
       telegram_chat_id:   settings.telegram_chat_id ?? "",
@@ -663,8 +689,10 @@ function TelegramPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
   const f = (key: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dirtyRef.current = true;
       setForm(p => ({ ...p, [key]: e.target.value }));
+    };
 
   const handleSave = async () => {
     try {
@@ -673,6 +701,7 @@ function TelegramPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
         telegram_chat_id: form.telegram_chat_id,
         telegram_courier_chat_id: form.telegram_courier_chat_id,
       }).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -749,7 +778,10 @@ function AISupportPanel({ settings, isBn }: { settings: SiteSettings; isBn: bool
     ai_ordering_enabled: settings.ai_ordering_enabled ?? false,
   });
 
+  const dirtyRef = useRef(false);
+
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       gemini_api_key: "",
       gemini_model:   settings.gemini_model ?? "gemini-3.6-flash",
@@ -760,8 +792,10 @@ function AISupportPanel({ settings, isBn }: { settings: SiteSettings; isBn: bool
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
   const f = (key: "gemini_api_key" | "gemini_model") =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dirtyRef.current = true;
       setForm(p => ({ ...p, [key]: e.target.value }));
+    };
 
   const handleSave = async () => {
     try {
@@ -770,6 +804,7 @@ function AISupportPanel({ settings, isBn }: { settings: SiteSettings; isBn: bool
         gemini_model: form.gemini_model,
         ai_ordering_enabled: form.ai_ordering_enabled,
       }).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -815,7 +850,7 @@ function AISupportPanel({ settings, isBn }: { settings: SiteSettings; isBn: bool
       <div className="border-t border-border pt-4">
         <label className="flex items-start gap-3 cursor-pointer select-none">
           <div
-            onClick={() => setForm(p => ({ ...p, ai_ordering_enabled: !p.ai_ordering_enabled }))}
+            onClick={() => { dirtyRef.current = true; setForm(p => ({ ...p, ai_ordering_enabled: !p.ai_ordering_enabled })); }}
             className={`mt-0.5 w-10 h-5 rounded-full transition-colors relative shrink-0 ${form.ai_ordering_enabled ? "bg-amber-600" : "bg-surface-alt"}`}
           >
             <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.ai_ordering_enabled ? "translate-x-5" : ""}`} />
@@ -849,7 +884,10 @@ function WhatsAppPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
     whatsapp_enabled:             settings.whatsapp_enabled ?? false,
   });
 
+  const dirtyRef = useRef(false);
+
   useEffect(() => {
+    if (dirtyRef.current) return;
     setForm({
       whatsapp_phone_number_id:     settings.whatsapp_phone_number_id ?? "",
       whatsapp_business_account_id: settings.whatsapp_business_account_id ?? "",
@@ -863,8 +901,10 @@ function WhatsAppPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
   const [update, { isLoading }] = useUpdateSiteSettingsMutation();
 
   const f = (key: "whatsapp_phone_number_id" | "whatsapp_business_account_id" | "whatsapp_access_token" | "whatsapp_app_secret" | "whatsapp_verify_token") =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dirtyRef.current = true;
       setForm(p => ({ ...p, [key]: e.target.value }));
+    };
 
   const callbackUrl = typeof window !== "undefined"
     ? `${process.env.NEXT_PUBLIC_API_URL}/api/whatsapp/webhook/`
@@ -880,6 +920,7 @@ function WhatsAppPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
         whatsapp_verify_token: form.whatsapp_verify_token,
         whatsapp_enabled: form.whatsapp_enabled,
       }).unwrap();
+      dirtyRef.current = false;
       toast.success(isBn ? "সংরক্ষিত হয়েছে" : "Saved");
     } catch {
       toast.error(isBn ? "ব্যর্থ হয়েছে" : "Failed to save");
@@ -957,7 +998,7 @@ function WhatsAppPanel({ settings, isBn }: { settings: SiteSettings; isBn: boole
       <div className="border-t border-border pt-4">
         <label className="flex items-start gap-3 cursor-pointer select-none">
           <div
-            onClick={() => setForm(p => ({ ...p, whatsapp_enabled: !p.whatsapp_enabled }))}
+            onClick={() => { dirtyRef.current = true; setForm(p => ({ ...p, whatsapp_enabled: !p.whatsapp_enabled })); }}
             className={`mt-0.5 w-10 h-5 rounded-full transition-colors relative shrink-0 ${form.whatsapp_enabled ? "bg-amber-600" : "bg-surface-alt"}`}
           >
             <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form.whatsapp_enabled ? "translate-x-5" : ""}`} />
