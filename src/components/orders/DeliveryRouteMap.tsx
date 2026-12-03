@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import bdMap from "@/data/bdDistrictsMap.json";
-import { DISTRICT_BN, DISTRICT_EN_BY_BN, DISTRICT_NAME_ALIASES, normalize } from "@/data/bdDistrictNames";
+import { DISTRICT_BN, DISTRICT_EN_BY_BN, DISTRICT_NAME_ALIASES, cleanBn, normalize } from "@/data/bdDistrictNames";
 
 function findDistrict(rawName: string) {
   // A shipping_district typed in Bengali (very common — "ঝিনাইদহ") has no
   // a-z characters at all, so normalize() alone reduces it to "". Resolve
-  // the Bengali name to its English spelling first in that case.
-  const name = DISTRICT_EN_BY_BN[rawName.trim()] ?? rawName;
+  // the Bengali name to its English spelling first in that case — cleanBn()
+  // strips invisible IME artifacts (zero-width joiners etc.) so a
+  // customer-typed district name actually matches this table's own key
+  // instead of silently missing (see DISTRICT_EN_BY_BN's own comment).
+  const name = DISTRICT_EN_BY_BN[cleanBn(rawName)] ?? rawName;
   const key = DISTRICT_NAME_ALIASES[normalize(name)] ?? normalize(name);
   // An empty key (unresolved Bengali text, or just garbage input) must
   // never be treated as a match — `"".includes(x)` / `x.includes("")` are

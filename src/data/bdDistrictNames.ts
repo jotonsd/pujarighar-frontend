@@ -93,15 +93,28 @@ function buildBnLookup() {
 
 export const { districtBn: DISTRICT_BN, divisionBn: DIVISION_BN } = buildBnLookup();
 
+// Bengali text typed through a phone keyboard/IME (Avro, Google Bangla,
+// etc.) very commonly carries an invisible zero-width joiner/non-joiner
+// (U+200C/U+200D, used to control conjunct ligature shaping) or a
+// zero-width space/BOM — these render IDENTICALLY to the plain form but
+// are different codepoints, so a plain object-key lookup between a
+// customer-typed district name and this file's own hardcoded literal can
+// silently miss even though the two look character-for-character the same
+// on screen (this is exactly what was breaking DeliveryRouteMap for a real
+// order's "নারায়ণগঞ্জ" shipping_district — the map just rendered nothing,
+// no error, because findDistrict() returned undefined and the component
+// returns null in that case).
+export const cleanBn = (s: string) => s.replace(/[​‌‍﻿]/g, "").trim();
+
 // Reverse of DISTRICT_BN — a Bengali district name (as typed by a customer
 // or admin, e.g. "ঝিনাইদহ") back to its standard English spelling. Bengali
 // has no case and normalize() only strips a-z, so this is keyed by the
-// Bengali string as-is (just trimmed), not run through normalize().
+// Bengali string as-is (just cleaned/trimmed), not run through normalize().
 export const DISTRICT_EN_BY_BN: Record<string, string> = (() => {
   const out: Record<string, string> = {};
   for (const d of [DHAKA_DIVISION, ...DIVISIONS]) {
     d.districts_bn.forEach((bn, i) => {
-      out[bn.trim()] = d.districts_en[i];
+      out[cleanBn(bn)] = d.districts_en[i];
     });
   }
   return out;
