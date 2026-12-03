@@ -14,6 +14,7 @@ import TableSkeleton from "@/components/ui/skeletons";
 import { toast } from "@/store/toastStore";
 import { formatAmount } from "@/utils/format";
 import { Plus, Trash2, X } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
@@ -133,7 +134,8 @@ function ManualEntryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[92vh] flex flex-col">
+      <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[92vh] flex flex-col">
+        <ModalLoadingBadge show={isLoading} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border shrink-0">
           <h2 className="font-bold text-body">
@@ -141,7 +143,8 @@ function ManualEntryModal({
           </h2>
           <button
             onClick={onClose}
-            className="text-muted hover:text-body"
+            disabled={isLoading}
+            className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <X className="w-5 h-5" />
           </button>

@@ -16,6 +16,7 @@ import { formatAmount, formatNumber } from "@/utils/format";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 import { Pencil, Trash2, Plus } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 
 const EMPTY_FORM = {
   min_order_amount: "",
@@ -64,7 +65,8 @@ function TierModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+      <div className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+        <ModalLoadingBadge show={saving} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
         {/* Modal header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-base font-bold text-body">
@@ -75,7 +77,7 @@ function TierModal({
           <button
             onClick={onClose}
             disabled={saving}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ✕
           </button>

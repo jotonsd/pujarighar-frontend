@@ -341,26 +341,28 @@ export default function DiscountForm() {
           />
         )}
 
-        <FloatingSelect
-          label={isBn ? 'ছাড়ের ধরন' : 'Discount Type'}
-          value={form.discount_type}
-          onChange={val => set('discount_type', val)}
-        >
-          <option value="PERCENTAGE">{isBn ? 'শতাংশ (%)' : 'Percentage (%)'}</option>
-          <option value="FLAT">{isBn ? 'নির্দিষ্ট পরিমাণ (৳)' : 'Flat Amount (৳)'}</option>
-        </FloatingSelect>
+        <div className="grid grid-cols-2 gap-3">
+          <FloatingSelect
+            label={isBn ? 'ছাড়ের ধরন' : 'Discount Type'}
+            value={form.discount_type}
+            onChange={val => set('discount_type', val)}
+          >
+            <option value="PERCENTAGE">{isBn ? 'শতাংশ (%)' : 'Percentage (%)'}</option>
+            <option value="FLAT">{isBn ? 'নির্দিষ্ট পরিমাণ (৳)' : 'Flat Amount (৳)'}</option>
+          </FloatingSelect>
 
-        <FloatingInput
-          label={form.discount_type === 'PERCENTAGE'
-            ? (isBn ? 'ছাড় (%)' : 'Discount (%)')
-            : (isBn ? 'ছাড় (৳)' : 'Discount (৳)')}
-          type="number"
-          min="0"
-          step="0.01"
-          value={form.discount_value}
-          onChange={e => { set('discount_value', e.target.value); setFieldErrors({}) }}
-          error={fieldErrors.discount_value}
-        />
+          <FloatingInput
+            label={form.discount_type === 'PERCENTAGE'
+              ? (isBn ? 'ছাড় (%)' : 'Discount (%)')
+              : (isBn ? 'ছাড় (৳)' : 'Discount (৳)')}
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.discount_value}
+            onChange={e => { set('discount_value', e.target.value); setFieldErrors({}) }}
+            error={fieldErrors.discount_value}
+          />
+        </div>
 
         <FloatingSelect
           label={isBn ? 'প্রযোজ্য মাধ্যম' : 'Applies To'}

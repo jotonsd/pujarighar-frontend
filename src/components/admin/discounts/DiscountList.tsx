@@ -16,6 +16,7 @@ import ConfirmModal from "@/components/ui/ConfirmModal";
 import Pagination from "@/components/ui/Pagination";
 import { Checkbox, FloatingInput, FloatingSelect, FloatingDatePicker } from "@/components/ui/forms";
 import { Pencil, SquarePen, Trash2, Truck } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 import { toast } from "@/store/toastStore";
 import { getErrorMessage, getFieldErrors } from "@/utils/apiError";
 import { formatAmount, formatDate, formatNumber } from "@/utils/format";
@@ -102,7 +103,8 @@ function EditModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+      <div className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+        <ModalLoadingBadge show={isLoading} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-base font-bold text-body">
@@ -110,7 +112,8 @@ function EditModal({
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors"
+            disabled={isLoading}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ✕
           </button>
@@ -279,14 +282,16 @@ function BulkEditModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+      <div className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-lg">
+        <ModalLoadingBadge show={isLoading} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-base font-bold text-body">
             {isBn ? `বাল্ক সম্পাদনা (${ids.length}টি)` : `Bulk Edit (${ids.length})`}
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors"
+            disabled={isLoading}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             ✕
           </button>

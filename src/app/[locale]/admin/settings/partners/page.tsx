@@ -27,6 +27,7 @@ import { Partner, PartnerProfitPayment } from "@/lib/types";
 import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { ChevronRight, Loader2, Pencil, Trash2, X } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 import { useLocale } from "next-intl";
 import { useMemo, useState } from "react";
 
@@ -318,7 +319,8 @@ function PaymentHistoryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+      <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+        <ModalLoadingBadge show={creating || updating} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b shrink-0">
           <div>
@@ -340,7 +342,8 @@ function PaymentHistoryModal({
             )}
             <button
               onClick={onClose}
-              className="text-muted hover:text-body"
+              disabled={creating || updating}
+              className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <X className="w-5 h-5" />
             </button>
@@ -851,7 +854,8 @@ export default function PartnersPage() {
       {/* Partner create/edit modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+          <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+            <ModalLoadingBadge show={creating || updating} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-body">
                 {editing
@@ -864,7 +868,8 @@ export default function PartnersPage() {
               </h2>
               <button
                 onClick={close}
-                className="text-muted hover:text-body"
+                disabled={creating || updating}
+                className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <X className="w-5 h-5" />
               </button>

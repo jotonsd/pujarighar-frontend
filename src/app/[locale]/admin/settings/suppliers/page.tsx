@@ -16,6 +16,7 @@ import { Supplier, SupplierPayment } from "@/lib/types";
 import { formatAmount } from "@/utils/format";
 import { toast } from "@/store/toastStore";
 import { Pencil, X, Wallet, Trash2 } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -78,14 +79,15 @@ function PaymentModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
+      <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh]">
+        <ModalLoadingBadge show={saving} label={isBn ? "পেমেন্ট যোগ হচ্ছে..." : "Adding payment..."} />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div>
             <h2 className="font-bold text-body text-lg">{supplier.name_bn}</h2>
             <p className="text-xs text-muted">{isBn ? "সরবরাহকারী পেমেন্ট" : "Supplier Payments"}</p>
           </div>
-          <button onClick={onClose} className="text-muted hover:text-body">
+          <button onClick={onClose} disabled={saving} className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -359,12 +361,13 @@ export default function SuppliersPage() {
       {/* Supplier create/edit modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <ModalLoadingBadge show={creating || updating} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-body">
                 {editing ? (isBn ? "সম্পাদনা করুন" : "Edit Supplier") : (isBn ? "নতুন সরবরাহকারী" : "New Supplier")}
               </h2>
-              <button onClick={close} disabled={creating || updating} className="text-muted hover:text-body disabled:opacity-50 disabled:cursor-not-allowed"><X className="w-5 h-5" /></button>
+              <button onClick={close} disabled={creating || updating} className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"><X className="w-5 h-5" /></button>
             </div>
             <FloatingInput label={isBn ? "নাম (বাংলা) *" : "Name (Bangla) *"} value={form.name_bn ?? ""} onChange={f("name_bn")} />
             <FloatingInput label={isBn ? "নাম (ইংরেজি)" : "Name (English)"} value={form.name_en ?? ""} onChange={f("name_en")} />

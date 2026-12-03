@@ -24,6 +24,7 @@ import { LoanInvestor, LoanPayment } from "@/lib/types";
 import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { ChevronRight, Loader2, Pencil, Trash2, X } from "lucide-react";
+import ModalLoadingBadge from "@/components/ui/ModalLoadingBadge";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -169,7 +170,8 @@ function LoanPaymentsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-      <div className="bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+      <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+        <ModalLoadingBadge show={creating} label={isBn ? "পেমেন্ট যোগ হচ্ছে..." : "Adding payment..."} />
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b shrink-0">
           <div>
@@ -193,7 +195,8 @@ function LoanPaymentsModal({
             )}
             <button
               onClick={onClose}
-              className="text-muted hover:text-body"
+              disabled={creating}
+              className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <X className="w-5 h-5" />
             </button>
@@ -621,7 +624,8 @@ export default function LoansPage() {
       {/* Create/Edit Modal */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-          <div className="bg-surface rounded-2xl shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+          <div className="relative bg-surface rounded-2xl shadow-xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <ModalLoadingBadge show={creating || updating} label={isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."} />
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-body">
                 {editing
@@ -634,7 +638,8 @@ export default function LoansPage() {
               </h2>
               <button
                 onClick={close}
-                className="text-muted hover:text-body"
+                disabled={creating || updating}
+                className="text-muted hover:text-body disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <X className="w-5 h-5" />
               </button>
