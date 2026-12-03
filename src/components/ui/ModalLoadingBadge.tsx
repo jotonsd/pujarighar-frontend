@@ -13,13 +13,27 @@ interface Props {
 // so there's one single, consistent place across the whole admin to look
 // for "is this modal doing something right now" instead of each modal
 // inventing its own spot/style for it. `label` (e.g. "সংরক্ষণ হচ্ছে...")
-// is optional — without one this is just a plain spinner badge.
+// is the same per-action text each modal already passes — icon on top,
+// an indeterminate progress bar, then the label underneath.
 export default function ModalLoadingBadge({ show, label }: Props) {
   if (!show) return null;
   return (
-    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full bg-amber-600 text-white shadow-lg ring-4 ring-surface px-3 h-8">
-      <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-      {label && <span className="text-xs font-medium whitespace-nowrap">{label}</span>}
+    <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 rounded-2xl bg-amber-600 text-white shadow-lg ring-4 ring-surface px-4 py-3 min-w-[92px]">
+      <Loader2 className="w-5 h-5 shrink-0 animate-spin" />
+      <div className="w-14 h-1 rounded-full bg-white/30 overflow-hidden">
+        <div className="h-full w-1/2 rounded-full bg-white loading-badge-bar" />
+      </div>
+      {label && <span className="text-[11px] font-medium whitespace-nowrap">{label}</span>}
+      <style jsx>{`
+        .loading-badge-bar {
+          animation: loading-badge-slide 1.1s ease-in-out infinite;
+        }
+        @keyframes loading-badge-slide {
+          0%   { transform: translateX(-100%); }
+          50%  { transform: translateX(50%); }
+          100% { transform: translateX(150%); }
+        }
+      `}</style>
     </div>
   );
 }
