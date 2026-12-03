@@ -74,7 +74,8 @@ function TierModal({
           </h2>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors"
+            disabled={saving}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:bg-surface-alt hover:text-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             ✕
           </button>
@@ -159,7 +160,7 @@ function TierModal({
               ? isBn ? "সংরক্ষণ হচ্ছে..." : "Saving..."
               : isBn ? "সংরক্ষণ করুন" : "Save Tier"}
           </button>
-          <button onClick={onClose} className="btn-secondary flex-1">
+          <button onClick={onClose} disabled={saving} className="btn-secondary flex-1 disabled:opacity-60">
             {isBn ? "বাতিল" : "Cancel"}
           </button>
         </div>

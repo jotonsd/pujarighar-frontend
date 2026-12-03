@@ -284,7 +284,7 @@ function ManualEntryModal({
                 ? "জমা করুন"
                 : "Post Entry"}
           </button>
-          <button onClick={onClose} className="flex-1 btn-secondary">
+          <button onClick={onClose} disabled={isLoading} className="flex-1 btn-secondary disabled:opacity-60">
             {isBn ? "বাতিল" : "Cancel"}
           </button>
         </div>

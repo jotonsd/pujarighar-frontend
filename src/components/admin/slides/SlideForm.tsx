@@ -215,7 +215,7 @@ export default function SlideForm({ editItem, onClose }: Props) {
                 ? "তৈরি করুন"
                 : "Create"}
         </button>
-        <button onClick={onClose} className="btn-secondary">
+        <button onClick={onClose} disabled={saving} className="btn-secondary disabled:opacity-60">
           {locale === "bn" ? "বাতিল" : "Cancel"}
         </button>
       </div>

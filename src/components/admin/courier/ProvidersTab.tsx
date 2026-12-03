@@ -309,7 +309,7 @@ function ProviderCard({ provider, isBn, locale }: { provider: CourierProvider; i
             <button onClick={handleSaveKeys} disabled={isLoading} className="btn-primary flex-1">
               {isBn ? "সংরক্ষণ করুন" : "Save"}
             </button>
-            <button onClick={() => setEditing(false)} className="btn-secondary flex-1">
+            <button onClick={() => setEditing(false)} disabled={isLoading} className="btn-secondary flex-1 disabled:opacity-60">
               {isBn ? "বাতিল" : "Cancel"}
             </button>
           </div>
@@ -417,7 +417,7 @@ export default function ProvidersTab({ locale, isBn }: { locale: string; isBn: b
             <button onClick={handleCreate} disabled={creating} className="btn-primary flex-1">
               {isBn ? "যোগ করুন" : "Add"}
             </button>
-            <button onClick={() => setShowNew(false)} className="btn-secondary flex-1">
+            <button onClick={() => setShowNew(false)} disabled={creating} className="btn-secondary flex-1 disabled:opacity-60">
               {isBn ? "বাতিল" : "Cancel"}
             </button>
           </div>

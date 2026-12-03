@@ -419,7 +419,8 @@ export default function StockAdjustPanel({ product }: Props) {
                       </button>
                       <button
                         onClick={() => setEditingId(null)}
-                        className="flex-1 text-sm py-1.5 rounded-lg border border-border text-muted hover:bg-surface-alt"
+                        disabled={savingEdit}
+                        className="flex-1 text-sm py-1.5 rounded-lg border border-border text-muted hover:bg-surface-alt disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isBn ? "বাতিল" : "Cancel"}
                       </button>

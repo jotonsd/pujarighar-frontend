@@ -15,7 +15,7 @@ import { Brand } from "@/lib/types";
 import { toast } from "@/store/toastStore";
 import { useAuthStore } from "@/store/authStore";
 import { hasPermission } from "@/utils/permissions";
-import { Pencil, Trash2, X } from "lucide-react";
+import { Loader2, Pencil, Trash2, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -37,7 +37,7 @@ export default function BrandsPage() {
 
   const { data: brands = [], isLoading } = useGetBrandsQuery({ includeInactive: true });
   const [createBrand, { isLoading: creating }] = useCreateBrandMutation();
-  const [updateBrand]                          = useUpdateBrandMutation();
+  const [updateBrand, { isLoading: updating }] = useUpdateBrandMutation();
   const [deleteBrand]                          = useDeleteBrandMutation();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -175,8 +175,9 @@ export default function BrandsPage() {
                           {isAdmin && (
                             <button
                               onClick={() => editingId === brand.id ? setEditingId(null) : startEdit(brand)}
+                              disabled={editingId === brand.id && updating}
                               title={editingId === brand.id ? (isBn ? "বাতিল" : "Cancel") : (isBn ? "সম্পাদনা" : "Edit")}
-                              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors ${editingId === brand.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"}`}
+                              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${editingId === brand.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"}`}
                             >
                               {editingId === brand.id ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
                             </button>
@@ -211,8 +212,9 @@ export default function BrandsPage() {
                                 onChange={e => setEditForm(f => ({ ...f, name_en: e.target.value }))}
                               />
                             </div>
-                            <button onClick={() => handleUpdate(brand.id)} className="btn-primary text-xs px-3 py-1.5">
-                              {isBn ? "সংরক্ষণ" : "Save"}
+                            <button onClick={() => handleUpdate(brand.id)} disabled={updating} className="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                              {updating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                              {updating ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ" : "Save")}
                             </button>
                           </div>
                         </td>

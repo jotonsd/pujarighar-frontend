@@ -542,7 +542,7 @@ function PaymentHistoryModal({
                     ? "সংরক্ষণ করুন"
                     : "Save"}
               </button>
-              <button onClick={closeForm} className="btn-secondary">
+              <button onClick={closeForm} disabled={creating || updating} className="btn-secondary disabled:opacity-60">
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
             </div>
@@ -910,7 +910,7 @@ export default function PartnersPage() {
                     ? "সংরক্ষণ করুন"
                     : "Save"}
               </button>
-              <button onClick={close} className="flex-1 btn-secondary">
+              <button onClick={close} disabled={creating || updating} className="flex-1 btn-secondary disabled:opacity-60">
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
             </div>

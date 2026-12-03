@@ -20,7 +20,7 @@ import { toast } from "@/store/toastStore";
 import { getErrorMessage } from "@/utils/apiError";
 import { useAuthStore } from "@/store/authStore";
 import { hasPermission } from "@/utils/permissions";
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -42,7 +42,7 @@ export default function AttributeTypesPage() {
 
   const { data: types = [], isLoading } = useGetAttributeTypesQuery({ includeInactive: true });
   const [createType, { isLoading: creating }] = useCreateAttributeTypeMutation();
-  const [updateType] = useUpdateAttributeTypeMutation();
+  const [updateType, { isLoading: updatingType }] = useUpdateAttributeTypeMutation();
   const [deleteType] = useDeleteAttributeTypeMutation();
 
   const [showCreate, setShowCreate] = useState(false);
@@ -202,8 +202,9 @@ export default function AttributeTypesPage() {
                           <div className="w-40">
                             <FloatingInput label="Name (EN)" value={editForm.name_en} onChange={e => setEditForm(f => ({ ...f, name_en: e.target.value }))} />
                           </div>
-                          <button onClick={() => handleUpdate(type.id)} className="btn-primary text-xs px-3 py-1.5">
-                            {isBn ? "সংরক্ষণ" : "Save"}
+                          <button onClick={() => handleUpdate(type.id)} disabled={updatingType} className="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                            {updatingType && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                            {updatingType ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ" : "Save")}
                           </button>
                         </div>
                       </td>
@@ -233,8 +234,9 @@ export default function AttributeTypesPage() {
                         {isAdmin && (
                           <button
                             onClick={() => editingId === type.id ? setEditingId(null) : startEdit(type)}
+                            disabled={editingId === type.id && updatingType}
                             title={isBn ? "সম্পাদনা" : "Edit"}
-                            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors ${editingId === type.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"}`}
+                            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${editingId === type.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"}`}
                           >
                             {editingId === type.id ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
                           </button>
@@ -285,7 +287,7 @@ function AttributeValuesEditor({
   const isBn = locale === "bn";
   const { data: values = [], isLoading } = useGetAttributeValuesQuery({ attribute_type_id: type.id, includeInactive: true });
   const [createValue, { isLoading: creating }] = useCreateAttributeValueMutation();
-  const [updateValue] = useUpdateAttributeValueMutation();
+  const [updateValue, { isLoading: updatingValue }] = useUpdateAttributeValueMutation();
   const [deleteValue] = useDeleteAttributeValueMutation();
 
   const [newBn, setNewBn] = useState("");
@@ -360,10 +362,11 @@ function AttributeValuesEditor({
                 className="w-28 px-2 py-1 rounded border border-border bg-background text-body text-xs"
                 placeholder="English"
               />
-              <button onClick={() => handleUpdate(value.id)} className="btn-primary text-xs px-2 py-1">
-                {isBn ? "সংরক্ষণ" : "Save"}
+              <button onClick={() => handleUpdate(value.id)} disabled={updatingValue} className="btn-primary text-xs px-2 py-1 inline-flex items-center gap-1 disabled:opacity-60">
+                {updatingValue && <Loader2 className="w-3 h-3 animate-spin" />}
+                {updatingValue ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ" : "Save")}
               </button>
-              <button onClick={() => setEditingId(null)} className="text-muted text-xs">
+              <button onClick={() => setEditingId(null)} disabled={updatingValue} className="text-muted text-xs disabled:opacity-50 disabled:cursor-not-allowed">
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
             </>
@@ -374,7 +377,7 @@ function AttributeValuesEditor({
                 <ToggleSwitch checked={value.is_active} onChange={() => toggleActive(value)} activeLabel={isBn ? "সক্রিয়" : "Active"} inactiveLabel={isBn ? "নিষ্ক্রিয়" : "Inactive"} />
               )}
               {isAdmin && (
-                <button onClick={() => startEdit(value)} className="text-muted hover:text-amber-700">
+                <button onClick={() => startEdit(value)} disabled={updatingValue} className="text-muted hover:text-amber-700 disabled:opacity-50 disabled:cursor-not-allowed">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
               )}

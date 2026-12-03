@@ -175,7 +175,7 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
           <button onClick={handleUpdate} disabled={saving} className="btn-primary">
             {saving ? t("common.loading") : t("common.save")}
           </button>
-          <button onClick={() => router.back()} className="btn-secondary">
+          <button onClick={() => router.back()} disabled={saving} className="btn-secondary disabled:opacity-60">
             {t("common.cancel")}
           </button>
         </div>

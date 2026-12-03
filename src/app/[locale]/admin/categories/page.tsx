@@ -14,7 +14,7 @@ import { Category } from "@/lib/types";
 import { toast } from "@/store/toastStore";
 import { useAuthStore } from "@/store/authStore";
 import { hasPermission } from "@/utils/permissions";
-import { Pencil, Search, X } from "lucide-react";
+import { Loader2, Pencil, Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -27,7 +27,7 @@ export default function CategoriesPage() {
   const isAdmin = useAuthStore(s => hasPermission(s.user, 'categories', 'edit'));
 
   const { data: categories = [], isLoading } = useGetCategoriesQuery({ includeInactive: true });
-  const [updateCategory] = useUpdateCategoryMutation();
+  const [updateCategory, { isLoading: updating }] = useUpdateCategoryMutation();
 
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId]   = useState<string | null>(null);
@@ -99,8 +99,9 @@ export default function CategoriesPage() {
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => editingId === cat.id ? setEditingId(null) : startEdit(cat)}
+                              disabled={editingId === cat.id && updating}
                               title={editingId === cat.id ? t("common.cancel") : t("common.edit")}
-                              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors ${editingId === cat.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"}`}>
+                              className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${editingId === cat.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"}`}>
                               {editingId === cat.id ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
                             </button>
                             <Link
@@ -130,7 +131,8 @@ export default function CategoriesPage() {
                               <FloatingInput label="Name (English)" value={editForm.name_en}
                                 onChange={e => setEditForm(f => ({ ...f, name_en: e.target.value }))} />
                             </div>
-                            <button onClick={() => handleUpdate(cat.id)} className="btn-primary text-xs px-3 py-1.5">
+                            <button onClick={() => handleUpdate(cat.id)} disabled={updating} className="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                              {updating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                               {t("common.save")}
                             </button>
                           </div>

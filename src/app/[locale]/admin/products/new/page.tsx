@@ -387,7 +387,7 @@ export default function NewProductPage() {
           >
             {submitting ? t("common.loading") : t("common.create")}
           </button>
-          <button onClick={() => router.back()} className="btn-secondary">
+          <button onClick={() => router.back()} disabled={submitting} className="btn-secondary disabled:opacity-60">
             {t("common.cancel")}
           </button>
         </div>

@@ -167,7 +167,7 @@ export default function PromoPopupForm({ editItem, onClose }: Props) {
         <button onClick={handleSave} disabled={saving} className="btn-primary">
           {saving ? "..." : editItem ? (isBn ? "সংরক্ষণ করুন" : "Save Changes") : (isBn ? "তৈরি করুন" : "Create")}
         </button>
-        <button onClick={onClose} className="btn-secondary">
+        <button onClick={onClose} disabled={saving} className="btn-secondary disabled:opacity-60">
           {isBn ? "বাতিল" : "Cancel"}
         </button>
       </div>

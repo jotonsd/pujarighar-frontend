@@ -198,7 +198,7 @@ export default function ConsignmentsTab({ locale, isBn }: { locale: string; isBn
               <button onClick={handleRequestReturn} disabled={requestingReturn} className="flex-1 btn-primary">
                 {requestingReturn ? (isBn ? "পাঠানো হচ্ছে..." : "Sending...") : (isBn ? "পাঠান" : "Send")}
               </button>
-              <button onClick={() => { setReturnTargetId(null); setReason(""); }} className="flex-1 btn-secondary">
+              <button onClick={() => { setReturnTargetId(null); setReason(""); }} disabled={requestingReturn} className="flex-1 btn-secondary disabled:opacity-60">
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
             </div>

@@ -14,7 +14,7 @@ import { Account } from "@/lib/types";
 import { toast } from "@/store/toastStore";
 import { useAuthStore } from "@/store/authStore";
 import { hasPermission } from "@/utils/permissions";
-import { Pencil, X } from "lucide-react";
+import { Loader2, Pencil, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -45,7 +45,7 @@ export default function ChartOfAccountsPage() {
 
   const { data: accounts = [], isLoading } = useGetAccountsQuery({ includeInactive: true });
   const [createAccount, { isLoading: creating }] = useCreateAccountMutation();
-  const [updateAccount] = useUpdateAccountMutation();
+  const [updateAccount, { isLoading: updating }] = useUpdateAccountMutation();
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState<CreateForm>({ code: "", name_bn: "", name_en: "", account_type: "ASSET", parent: "" });
@@ -199,8 +199,9 @@ export default function ChartOfAccountsPage() {
                         <td className="px-4 py-3 text-right">
                           <button
                             onClick={() => editingId === account.id ? setEditingId(null) : startEdit(account)}
+                            disabled={editingId === account.id && updating}
                             title={editingId === account.id ? (isBn ? "বাতিল" : "Cancel") : (isBn ? "সম্পাদনা" : "Edit")}
-                            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors ${editingId === account.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"}`}
+                            className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${editingId === account.id ? "border-border bg-surface-alt text-muted hover:bg-border" : "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40"}`}
                           >
                             {editingId === account.id ? <X className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
                           </button>
@@ -243,8 +244,9 @@ export default function ChartOfAccountsPage() {
                                 options={parentOptions.filter(o => o.value !== account.id)}
                               />
                             </div>
-                            <button onClick={() => handleUpdate(account.id)} className="btn-primary text-xs px-3 py-1.5">
-                              {isBn ? "সংরক্ষণ" : "Save"}
+                            <button onClick={() => handleUpdate(account.id)} disabled={updating} className="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 disabled:opacity-60">
+                              {updating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                              {updating ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ" : "Save")}
                             </button>
                           </div>
                         </td>

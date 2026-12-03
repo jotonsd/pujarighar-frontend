@@ -127,7 +127,7 @@ export default function NewBaynaBookingPage() {
           <button onClick={handleCreate} disabled={isLoading} className="btn-primary">
             {isLoading ? (isBn ? "তৈরি হচ্ছে..." : "Creating...") : (isBn ? "তৈরি করুন" : "Create")}
           </button>
-          <button onClick={() => router.back()} className="btn-secondary">
+          <button onClick={() => router.back()} disabled={isLoading} className="btn-secondary disabled:opacity-60">
             {isBn ? "বাতিল" : "Cancel"}
           </button>
         </div>

@@ -316,7 +316,8 @@ function LoanPaymentsModal({
               </button>
               <button
                 onClick={() => setShowForm(false)}
-                className="btn-secondary"
+                disabled={creating}
+                className="btn-secondary disabled:opacity-60"
               >
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
@@ -718,7 +719,7 @@ export default function LoansPage() {
                     ? "সংরক্ষণ করুন"
                     : "Save"}
               </button>
-              <button onClick={close} className="flex-1 btn-secondary">
+              <button onClick={close} disabled={creating || updating} className="flex-1 btn-secondary disabled:opacity-60">
                 {isBn ? "বাতিল" : "Cancel"}
               </button>
             </div>

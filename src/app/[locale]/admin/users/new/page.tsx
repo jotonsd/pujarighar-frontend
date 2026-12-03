@@ -67,7 +67,7 @@ export default function NewUserPage() {
           <button onClick={handleCreate} disabled={isLoading} className="btn-primary">
             {isLoading ? t('common.loading') : t('common.create')}
           </button>
-          <button onClick={() => router.back()} className="btn-secondary">{t('common.cancel')}</button>
+          <button onClick={() => router.back()} disabled={isLoading} className="btn-secondary disabled:opacity-60">{t('common.cancel')}</button>
         </div>
       </div>
     </div>

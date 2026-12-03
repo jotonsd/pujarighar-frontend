@@ -114,7 +114,7 @@ function EditPromoCodeModal({ promo, isBn, onClose }: { promo: PromoCode; isBn: 
           <button onClick={handleSave} disabled={isLoading || !discountValue} className="btn-primary text-sm">
             {isLoading ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ করুন" : "Save Changes")}
           </button>
-          <button onClick={onClose} className="btn-secondary text-sm">{isBn ? "বাতিল" : "Cancel"}</button>
+          <button onClick={onClose} disabled={isLoading} className="btn-secondary text-sm disabled:opacity-60">{isBn ? "বাতিল" : "Cancel"}</button>
         </div>
       </div>
     </div>
@@ -275,7 +275,7 @@ function AddPromoCodeForm({ isBn, onDone }: { isBn: boolean; onDone: () => void 
         <button onClick={handleCreate} disabled={isLoading || !code.trim()} className="btn-primary text-sm">
           {isLoading ? (isBn ? "তৈরি হচ্ছে..." : "Creating...") : (isBn ? "তৈরি করুন" : "Create")}
         </button>
-        <button onClick={onDone} className="btn-secondary text-sm">{isBn ? "বাতিল" : "Cancel"}</button>
+        <button onClick={onDone} disabled={isLoading} className="btn-secondary text-sm disabled:opacity-60">{isBn ? "বাতিল" : "Cancel"}</button>
       </div>
     </div>
   );

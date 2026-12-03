@@ -34,7 +34,7 @@ import ExchangeModal from './ExchangeModal'
 import ChangeDeliveryZoneModal from './ChangeDeliveryZoneModal'
 import PaymentConfirmModal from '@/components/ui/PaymentConfirmModal'
 import ConfirmModal from '@/components/ui/ConfirmModal'
-import { ChevronDown, CheckCircle2, Undo2, RefreshCw, Truck, ExternalLink, RefreshCcw } from 'lucide-react'
+import { ChevronDown, CheckCircle2, Undo2, RefreshCw, Truck, ExternalLink, RefreshCcw, Loader2 } from 'lucide-react'
 
 interface Props {
   order: SalesOrder
@@ -383,9 +383,12 @@ export default function OrderActions({ order, orderId }: Props) {
                             )
                             setShowAssignDeliveryModal(false)
                           }}>
-                          <Truck className="w-4 h-4 inline mr-1" /> {locale === 'bn' ? 'কুরিয়ারে পাঠান' : 'Send to Courier'}
+                          {sendingToCourier
+                            ? <Loader2 className="w-4 h-4 inline mr-1 animate-spin" />
+                            : <Truck className="w-4 h-4 inline mr-1" />}
+                          {sendingToCourier ? (locale === 'bn' ? 'পাঠানো হচ্ছে...' : 'Sending...') : (locale === 'bn' ? 'কুরিয়ারে পাঠান' : 'Send to Courier')}
                         </button>
-                        <button type="button" onClick={() => setShowAssignDeliveryModal(false)} className="btn-secondary flex-1">
+                        <button type="button" disabled={loading} onClick={() => setShowAssignDeliveryModal(false)} className="btn-secondary flex-1">
                           {t('common.cancel')}
                         </button>
                       </div>
@@ -419,9 +422,10 @@ export default function OrderActions({ order, orderId }: Props) {
                             )
                             setShowAssignDeliveryModal(false)
                           }}>
+                          {assigning && <Loader2 className="w-4 h-4 inline mr-1 animate-spin" />}
                           {t('order.assignDelivery')}
                         </button>
-                        <button type="button" onClick={() => setShowAssignDeliveryModal(false)} className="btn-secondary flex-1">
+                        <button type="button" disabled={loading} onClick={() => setShowAssignDeliveryModal(false)} className="btn-secondary flex-1">
                           {t('common.cancel')}
                         </button>
                       </div>
@@ -438,7 +442,10 @@ export default function OrderActions({ order, orderId }: Props) {
               () => pickUp(orderId).unwrap(),
               locale === 'bn' ? 'পিকআপ হয়েছে হিসেবে চিহ্নিত হয়েছে' : 'Marked as picked up',
             )}>
-            📤 {locale === 'bn' ? 'পিকআপ হয়েছে' : 'Mark as Picked Up'}
+            {pickingUp
+              ? <Loader2 className="w-4 h-4 inline mr-1 animate-spin" />
+              : '📤 '}
+            {pickingUp ? (locale === 'bn' ? 'হচ্ছে...' : 'Marking...') : (locale === 'bn' ? 'পিকআপ হয়েছে' : 'Mark as Picked Up')}
           </button>
         )}
         {hasDispatchAction && (
@@ -447,7 +454,10 @@ export default function OrderActions({ order, orderId }: Props) {
               () => dispatch(orderId).unwrap(),
               locale === 'bn' ? 'পথে বের হয়েছে' : 'Marked as On the Way',
             )}>
-            🚴 {locale === 'bn' ? 'পথে বের করুন' : 'Start Delivery'}
+            {dispatching
+              ? <Loader2 className="w-4 h-4 inline mr-1 animate-spin" />
+              : '🚴 '}
+            {dispatching ? (locale === 'bn' ? 'হচ্ছে...' : 'Starting...') : (locale === 'bn' ? 'পথে বের করুন' : 'Start Delivery')}
           </button>
         )}
         {hasDeliverAction && (

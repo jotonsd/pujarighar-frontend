@@ -200,7 +200,7 @@ function EditModal({
               ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...")
               : (isBn ? "সংরক্ষণ করুন" : "Save Changes")}
           </button>
-          <button onClick={onClose} className="btn-secondary flex-1">
+          <button onClick={onClose} disabled={isLoading} className="btn-secondary flex-1 disabled:opacity-60">
             {isBn ? "বাতিল" : "Cancel"}
           </button>
         </div>
@@ -405,7 +405,7 @@ function BulkEditModal({
               ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...")
               : (isBn ? "সংরক্ষণ করুন" : "Save Changes")}
           </button>
-          <button onClick={onClose} className="btn-secondary flex-1">
+          <button onClick={onClose} disabled={isLoading} className="btn-secondary flex-1 disabled:opacity-60">
             {isBn ? "বাতিল" : "Cancel"}
           </button>
         </div>

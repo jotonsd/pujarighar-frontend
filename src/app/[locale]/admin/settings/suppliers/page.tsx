@@ -364,7 +364,7 @@ export default function SuppliersPage() {
               <h2 className="font-bold text-body">
                 {editing ? (isBn ? "সম্পাদনা করুন" : "Edit Supplier") : (isBn ? "নতুন সরবরাহকারী" : "New Supplier")}
               </h2>
-              <button onClick={close} className="text-muted hover:text-body"><X className="w-5 h-5" /></button>
+              <button onClick={close} disabled={creating || updating} className="text-muted hover:text-body disabled:opacity-50 disabled:cursor-not-allowed"><X className="w-5 h-5" /></button>
             </div>
             <FloatingInput label={isBn ? "নাম (বাংলা) *" : "Name (Bangla) *"} value={form.name_bn ?? ""} onChange={f("name_bn")} />
             <FloatingInput label={isBn ? "নাম (ইংরেজি)" : "Name (English)"} value={form.name_en ?? ""} onChange={f("name_en")} />
@@ -374,7 +374,7 @@ export default function SuppliersPage() {
               <button onClick={handleSave} disabled={creating || updating} className="flex-1 btn-primary">
                 {creating || updating ? (isBn ? "সংরক্ষণ হচ্ছে..." : "Saving...") : (isBn ? "সংরক্ষণ করুন" : "Save")}
               </button>
-              <button onClick={close} className="flex-1 btn-secondary">{isBn ? "বাতিল" : "Cancel"}</button>
+              <button onClick={close} disabled={creating || updating} className="flex-1 btn-secondary disabled:opacity-60">{isBn ? "বাতিল" : "Cancel"}</button>
             </div>
           </div>
         </div>
