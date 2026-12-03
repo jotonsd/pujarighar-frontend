@@ -1,4 +1,4 @@
-import { locales, defaultLocale } from "@/lib/i18n";
+import { locales, localizedUrl as sharedLocalizedUrl } from "@/lib/i18n";
 import type { MetadataRoute } from "next";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
@@ -9,7 +9,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8020";
 // that just 301-redirects to the real canonical one instead of the
 // canonical URL itself.
 function localizedUrl(locale: string, path: string): string {
-  return locale === defaultLocale ? `${SITE_URL}${path}` : `${SITE_URL}/${locale}${path}`;
+  return sharedLocalizedUrl(SITE_URL, locale, path);
 }
 
 const STATIC_PATHS = ["", "/products", "/packages", "/blog", "/faq", "/track", "/delivery-area", "/privacy-policy", "/terms-of-service", "/return-policy", "/data-deletion"];

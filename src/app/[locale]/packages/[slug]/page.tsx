@@ -1,6 +1,7 @@
 import { getMerchantReturnPolicy, getShippingDetails, getBreadcrumbListSchema } from "@/lib/structuredData";
 import OfferBanners from "@/components/products/OfferBanners";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { notFound, redirect } from "next/navigation";
 import PackageDetailClient from "./PackageDetailClient";
 
@@ -76,7 +77,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const url = pkg.canonical_url || `${SITE_URL}/${params.locale}/packages/${pkg.slug}`;
+  const url = pkg.canonical_url || localizedUrl(SITE_URL, params.locale, `/packages/${pkg.slug}`);
   const name = isBn ? pkg.name_bn : pkg.name_en;
   const seoTitle = (isBn ? pkg.seo_title_bn : pkg.seo_title_en) || name;
   const rawDesc = (isBn ? pkg.meta_description_bn : pkg.meta_description_en) ||
@@ -90,8 +91,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: url,
       languages: {
-        bn: `${SITE_URL}/bn/packages/${pkg.slug}`,
-        en: `${SITE_URL}/en/packages/${pkg.slug}`,
+        bn: localizedUrl(SITE_URL, "bn", `/packages/${pkg.slug}`),
+        en: localizedUrl(SITE_URL, "en", `/packages/${pkg.slug}`),
       },
     },
     openGraph: {
@@ -132,7 +133,7 @@ export default async function PackageDetailPage({ params }: Props) {
     sku: pkg.sku,
     offers: {
       "@type": "Offer",
-      url: `${SITE_URL}/${params.locale}/packages/${pkg.slug}`,
+      url: `${localizedUrl(SITE_URL, params.locale, `/packages/${pkg.slug}`)}`,
       priceCurrency: "BDT",
       price: pkg.unit_price,
       availability: Number(pkg.stock_on_hand) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -152,9 +153,9 @@ export default async function PackageDetailPage({ params }: Props) {
 
   const isBn = params.locale === "bn";
   const breadcrumbSchema = getBreadcrumbListSchema([
-    { name: isBn ? "হোম" : "Home", url: `${SITE_URL}/${params.locale}` },
-    { name: isBn ? "প্যাকেজ" : "Packages", url: `${SITE_URL}/${params.locale}/packages` },
-    { name: isBn ? pkg.name_bn : pkg.name_en, url: `${SITE_URL}/${params.locale}/packages/${pkg.slug}` },
+    { name: isBn ? "হোম" : "Home", url: `${localizedUrl(SITE_URL, params.locale, "/")}` },
+    { name: isBn ? "প্যাকেজ" : "Packages", url: `${localizedUrl(SITE_URL, params.locale, `/packages`)}` },
+    { name: isBn ? pkg.name_bn : pkg.name_en, url: `${localizedUrl(SITE_URL, params.locale, `/packages/${pkg.slug}`)}` },
   ]);
 
   return (

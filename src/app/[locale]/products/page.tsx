@@ -2,6 +2,7 @@ import OfferBanners from "@/components/products/OfferBanners";
 import ShopAppQrCard from "@/components/products/ShopAppQrCard";
 import { Brand, Category, Product } from "@/lib/types";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import ProductsPageClient from "./ProductsPageClient";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
@@ -35,8 +36,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const category = await getSelectedCategory(searchParams);
 
   const canonical = typeof searchParams.category === "string"
-    ? `${SITE_URL}/${locale}/products?category=${searchParams.category}`
-    : `${SITE_URL}/${locale}/products`;
+    ? `${localizedUrl(SITE_URL, locale, `/products?category=${searchParams.category}`)}`
+    : `${localizedUrl(SITE_URL, locale, `/products`)}`;
 
   if (category) {
     const title = (isBn ? category.seo_title_bn : category.seo_title_en) || (isBn ? category.name_bn : category.name_en);

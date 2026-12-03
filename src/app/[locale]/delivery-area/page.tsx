@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 import { MapPin } from "lucide-react";
 import BangladeshMap from "./BangladeshMap";
@@ -18,10 +19,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? "পূজারিঘর ঢাকাসহ বাংলাদেশের সব ৮টি বিভাগ ও ৬৪টি জেলায় ডেলিভারি প্রদান করে।"
       : "PujariGhar delivers to Dhaka and all 8 divisions and 64 districts across Bangladesh.",
     alternates: {
-      canonical: `${SITE_URL}/${params.locale}/delivery-area`,
+      canonical: localizedUrl(SITE_URL, params.locale, "/delivery-area"),
       languages: {
-        bn: `${SITE_URL}/bn/delivery-area`,
-        en: `${SITE_URL}/en/delivery-area`,
+        bn: localizedUrl(SITE_URL, "bn", "/delivery-area"),
+        en: localizedUrl(SITE_URL, "en", "/delivery-area"),
       },
     },
   };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 import { getFAQPageSchema } from "@/lib/structuredData";
 
@@ -73,10 +74,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? "অর্ডার, ডেলিভারি, পেমেন্ট ও রিটার্ন সম্পর্কে পূজারিঘরের সচরাচর জিজ্ঞাসিত প্রশ্নের উত্তর।"
       : "Answers to frequently asked questions about ordering, delivery, payment, and returns at PujariGhar.",
     alternates: {
-      canonical: `${SITE_URL}/${params.locale}/faq`,
+      canonical: localizedUrl(SITE_URL, params.locale, "/faq"),
       languages: {
-        bn: `${SITE_URL}/bn/faq`,
-        en: `${SITE_URL}/en/faq`,
+        bn: localizedUrl(SITE_URL, "bn", "/faq"),
+        en: localizedUrl(SITE_URL, "en", "/faq"),
       },
     },
   };

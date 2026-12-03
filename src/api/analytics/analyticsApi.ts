@@ -122,6 +122,7 @@ export interface CoreWebVitalsBucket {
 export interface CoreWebVitals {
   available: boolean
   reason?: string
+  is_all_devices?: boolean
   largest_contentful_paint?: CoreWebVitalsBucket | null
   interaction_to_next_paint?: CoreWebVitalsBucket | null
   cumulative_layout_shift?: CoreWebVitalsBucket | null

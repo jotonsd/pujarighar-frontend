@@ -1105,9 +1105,17 @@ function SeoTab({ from, to, isBn }: { from: string; to: string; isBn: boolean })
         </div>
 
         <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
-          <h3 className="text-sm font-bold text-body mb-1">{isBn ? "কোর ওয়েব ভাইটালস (মোবাইল)" : "Core Web Vitals (mobile)"}</h3>
+          <h3 className="text-sm font-bold text-body mb-1">
+            {cwv.available && cwv.is_all_devices
+              ? (isBn ? "কোর ওয়েব ভাইটালস (সব ডিভাইস)" : "Core Web Vitals (all devices)")
+              : (isBn ? "কোর ওয়েব ভাইটালস (মোবাইল)" : "Core Web Vitals (mobile)")}
+          </h3>
           <p className="text-xs text-muted mb-3">
-            {isBn ? "গুগলের মোবাইল ইউজেবিলিটি রিপোর্ট বন্ধ হওয়ার পর এটিই বাস্তব বিকল্প (Chrome ইউজার ডেটা)।" : "Real substitute for Google's retired Mobile Usability report (Chrome field data)."}
+            {cwv.available && cwv.is_all_devices
+              ? (isBn
+                  ? "শুধু মোবাইলের জন্য যথেষ্ট ট্রাফিক ডেটা নেই, তাই মোবাইল+ডেস্কটপ মিলিয়ে দেখানো হচ্ছে।"
+                  : "Not enough mobile-only traffic yet for Google to report separately — showing mobile+desktop combined instead.")
+              : (isBn ? "গুগলের মোবাইল ইউজেবিলিটি রিপোর্ট বন্ধ হওয়ার পর এটিই বাস্তব বিকল্প (Chrome ইউজার ডেটা)।" : "Real substitute for Google's retired Mobile Usability report (Chrome field data).")}
           </p>
           {cwv.available ? (
             <div className="space-y-3">

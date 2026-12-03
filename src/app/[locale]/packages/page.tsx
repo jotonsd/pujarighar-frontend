@@ -1,5 +1,6 @@
 import OfferBanners from "@/components/products/OfferBanners";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import PackagesPageClient from "./PackagesPageClient";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
@@ -20,10 +21,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? ["পূজার প্যাকেজ", "পূজারিঘর", "বাংলাদেশে পূজার সামগ্রী", "পূজার বান্ডিল"]
       : ["puja package", "pujarighar", "puja items in bangladesh", "pooja samagri bundle"],
     alternates: {
-      canonical: `${SITE_URL}/${locale}/packages`,
+      canonical: localizedUrl(SITE_URL, locale, "/packages"),
       languages: {
-        bn: `${SITE_URL}/bn/packages`,
-        en: `${SITE_URL}/en/packages`,
+        bn: localizedUrl(SITE_URL, "bn", "/packages"),
+        en: localizedUrl(SITE_URL, "en", "/packages"),
       },
     },
   };

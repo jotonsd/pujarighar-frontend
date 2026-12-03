@@ -1,5 +1,6 @@
 import OfferBanners from "@/components/products/OfferBanners";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import TrackOrderClient from "./TrackOrderClient";
 
 // Uses useSearchParams (order_number/phone prefill from shared tracking links) client-side — keep dynamic to avoid a static-export CSR bailout.
@@ -17,10 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: isBn ? "অর্ডার ট্র্যাক করুন | PujariGhar" : "Track Your Order | PujariGhar",
     alternates: {
-      canonical: `${SITE_URL}/${locale}/track`,
+      canonical: localizedUrl(SITE_URL, locale, "/track"),
       languages: {
-        bn: `${SITE_URL}/bn/track`,
-        en: `${SITE_URL}/en/track`,
+        bn: localizedUrl(SITE_URL, "bn", "/track"),
+        en: localizedUrl(SITE_URL, "en", "/track"),
       },
     },
   };

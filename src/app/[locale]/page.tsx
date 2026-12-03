@@ -8,6 +8,7 @@ import RecommendedForYou from "@/components/home/RecommendedForYou";
 import OfferBanners from "@/components/products/OfferBanners";
 import { BadgeCheck, HeartHandshake, Truck } from "lucide-react";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
@@ -52,16 +53,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     keywords,
     alternates: {
-      canonical: `${SITE_URL}/${locale}`,
+      canonical: localizedUrl(SITE_URL, locale, "/"),
       languages: {
-        bn: `${SITE_URL}/bn`,
-        en: `${SITE_URL}/en`,
+        bn: localizedUrl(SITE_URL, "bn", "/"),
+        en: localizedUrl(SITE_URL, "en", "/"),
       },
     },
     openGraph: {
       title,
       description,
-      url: `${SITE_URL}/${locale}`,
+      url: `${localizedUrl(SITE_URL, locale, "/")}`,
       type: "website",
     },
   };

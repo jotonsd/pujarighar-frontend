@@ -2,6 +2,7 @@ import OfferBanners from "@/components/products/OfferBanners";
 import { getCollectionPageSchema } from "@/lib/structuredData";
 import { BlogPost } from "@/lib/types";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -41,10 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? "পূজা, রীতিনীতি ও ধর্মীয় সামগ্রী নিয়ে পূজারিঘরের ব্লগ পড়ুন।"
       : "Read PujariGhar's blog on puja rituals, traditions, and religious items.",
     alternates: {
-      canonical: `${SITE_URL}/${params.locale}/blog`,
+      canonical: localizedUrl(SITE_URL, params.locale, "/blog"),
       languages: {
-        bn: `${SITE_URL}/bn/blog`,
-        en: `${SITE_URL}/en/blog`,
+        bn: localizedUrl(SITE_URL, "bn", "/blog"),
+        en: localizedUrl(SITE_URL, "en", "/blog"),
       },
     },
   };
@@ -60,7 +61,7 @@ export default async function BlogListPage({ params }: Props) {
   const jsonLd = getCollectionPageSchema(
     isBn ? "ব্লগ" : "Blog",
     isBn ? "পূজারিঘরের ব্লগ পোস্টসমূহ" : "PujariGhar blog posts",
-    `${SITE_URL}/${locale}/blog`,
+    `${localizedUrl(SITE_URL, locale, `/blog`)}`,
   );
 
   return (

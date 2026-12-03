@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description =
     (isBn ? post.meta_description_bn : post.meta_description_en) ||
     stripHtml(isBn ? post.body_bn : post.body_en).slice(0, 160);
-  const canonical = post.canonical_url || `${SITE_URL}/${params.locale}/blog/${post.slug}`;
+  const canonical = post.canonical_url || localizedUrl(SITE_URL, params.locale, `/blog/${post.slug}`);
 
   return {
     title: `${title} | PujariGhar`,
@@ -51,8 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical,
       languages: {
-        bn: `${SITE_URL}/bn/blog/${post.slug}`,
-        en: `${SITE_URL}/en/blog/${post.slug}`,
+        bn: localizedUrl(SITE_URL, "bn", `/blog/${post.slug}`),
+        en: localizedUrl(SITE_URL, "en", `/blog/${post.slug}`),
       },
     },
     openGraph: {
@@ -81,7 +82,7 @@ export default async function BlogDetailPage({ params }: Props) {
 
   const title = isBn ? post.title_bn : post.title_en;
   const body = isBn ? post.body_bn : post.body_en;
-  const url = `${SITE_URL}/${locale}/blog/${post.slug}`;
+  const url = `${localizedUrl(SITE_URL, locale, `/blog/${post.slug}`)}`;
 
   const articleSchema = {
     "@context": "https://schema.org",
@@ -98,8 +99,8 @@ export default async function BlogDetailPage({ params }: Props) {
   };
 
   const breadcrumbSchema = getBreadcrumbListSchema([
-    { name: isBn ? "হোম" : "Home", url: `${SITE_URL}/${locale}` },
-    { name: isBn ? "ব্লগ" : "Blog", url: `${SITE_URL}/${locale}/blog` },
+    { name: isBn ? "হোম" : "Home", url: `${localizedUrl(SITE_URL, locale, "/")}` },
+    { name: isBn ? "ব্লগ" : "Blog", url: `${localizedUrl(SITE_URL, locale, `/blog`)}` },
     { name: title, url },
   ]);
 

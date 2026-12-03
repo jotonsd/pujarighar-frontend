@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { setRequestLocale } from "next-intl/server";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
@@ -13,10 +14,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: isBn ? "ডেটা মুছে ফেলার নির্দেশনা | PujariGhar" : "Data Deletion Instructions | PujariGhar",
     alternates: {
-      canonical: `${SITE_URL}/${locale}/data-deletion`,
+      canonical: localizedUrl(SITE_URL, locale, "/data-deletion"),
       languages: {
-        bn: `${SITE_URL}/bn/data-deletion`,
-        en: `${SITE_URL}/en/data-deletion`,
+        bn: localizedUrl(SITE_URL, "bn", "/data-deletion"),
+        en: localizedUrl(SITE_URL, "en", "/data-deletion"),
       },
     },
   };

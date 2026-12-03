@@ -1,6 +1,7 @@
 import { getMerchantReturnPolicy, getShippingDetails, getBreadcrumbListSchema } from "@/lib/structuredData";
 import OfferBanners from "@/components/products/OfferBanners";
 import type { Metadata } from "next";
+import { localizedUrl } from "@/lib/i18n";
 import { notFound, redirect } from "next/navigation";
 import ProductDetailClient from "./ProductDetailClient";
 
@@ -81,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const url = product.canonical_url || `${SITE_URL}/${params.locale}/products/${product.slug}`;
+  const url = product.canonical_url || localizedUrl(SITE_URL, params.locale, `/products/${product.slug}`);
   const name = isBn ? product.name_bn : product.name_en;
   const seoTitle = (isBn ? product.seo_title_bn : product.seo_title_en) || name;
   const rawDesc = (isBn ? product.meta_description_bn : product.meta_description_en) ||
@@ -95,8 +96,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: url,
       languages: {
-        bn: `${SITE_URL}/bn/products/${product.slug}`,
-        en: `${SITE_URL}/en/products/${product.slug}`,
+        bn: localizedUrl(SITE_URL, "bn", `/products/${product.slug}`),
+        en: localizedUrl(SITE_URL, "en", `/products/${product.slug}`),
       },
     },
     openGraph: {
@@ -138,7 +139,7 @@ export default async function ProductDetailPage({ params }: Props) {
     ...(product.brand_name_en ? { brand: { "@type": "Brand", name: product.brand_name_en } } : {}),
     offers: {
       "@type": "Offer",
-      url: `${SITE_URL}/${params.locale}/products/${product.slug}`,
+      url: `${localizedUrl(SITE_URL, params.locale, `/products/${product.slug}`)}`,
       priceCurrency: "BDT",
       price: product.active_discount_type ? product.effective_price : product.unit_price,
       availability: Number(product.stock_on_hand) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
@@ -158,15 +159,15 @@ export default async function ProductDetailPage({ params }: Props) {
 
   const isBn = params.locale === "bn";
   const breadcrumbSchema = getBreadcrumbListSchema([
-    { name: isBn ? "হোম" : "Home", url: `${SITE_URL}/${params.locale}` },
-    { name: isBn ? "সকল পণ্য" : "Products", url: `${SITE_URL}/${params.locale}/products` },
+    { name: isBn ? "হোম" : "Home", url: `${localizedUrl(SITE_URL, params.locale, "/")}` },
+    { name: isBn ? "সকল পণ্য" : "Products", url: `${localizedUrl(SITE_URL, params.locale, `/products`)}` },
     ...(product.category_name_bn || product.category_name_en
       ? [{
           name: (isBn ? product.category_name_bn : product.category_name_en) ?? "",
-          url: `${SITE_URL}/${params.locale}/products`,
+          url: `${localizedUrl(SITE_URL, params.locale, `/products`)}`,
         }]
       : []),
-    { name: isBn ? product.name_bn : product.name_en, url: `${SITE_URL}/${params.locale}/products/${product.slug}` },
+    { name: isBn ? product.name_bn : product.name_en, url: `${localizedUrl(SITE_URL, params.locale, `/products/${product.slug}`)}` },
   ]);
 
   return (
