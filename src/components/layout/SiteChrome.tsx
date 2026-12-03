@@ -6,10 +6,14 @@ import SupportLauncherButton from "@/components/support/SupportLauncherButton";
 import SupportChatWidget from "@/components/support/SupportChatWidget";
 import PromoPopupModal from "@/components/home/PromoPopupModal";
 
-// Staff-facing areas (admin panel, the delivery-person app view) and the
-// maintenance screen never show the customer promo popup — only real
-// storefront visitors should see it.
-const NO_POPUP_SEGMENTS = ["admin", "delivery", "maintenance"];
+// Staff-facing areas (admin panel, the delivery-person app view) never show
+// customer-facing widgets — the promo popup, or Brahman AI's launcher/chat
+// widget — only real storefront visitors should see either. The maintenance
+// screen is its own case: no popup there either, but it keeps the support
+// chat (its own branch below), since a visitor stuck looking at a
+// maintenance page is exactly who'd want to reach support.
+const STAFF_SEGMENTS = ["admin", "delivery"];
+const NO_POPUP_SEGMENTS = [...STAFF_SEGMENTS, "maintenance"];
 
 export default function SiteChrome({
   navbar,
@@ -24,6 +28,7 @@ export default function SiteChrome({
   const segment = pathname?.split("/")[2];
   const isMaintenance = segment === "maintenance";
   const showPopup = !NO_POPUP_SEGMENTS.includes(segment ?? "");
+  const showCustomerWidgets = !STAFF_SEGMENTS.includes(segment ?? "");
 
   if (isMaintenance) {
     return (
@@ -43,8 +48,12 @@ export default function SiteChrome({
       <main className="flex-1">{children}</main>
       {footer}
       <Toaster />
-      <SupportLauncherButton />
-      <SupportChatWidget />
+      {showCustomerWidgets && (
+        <>
+          <SupportLauncherButton />
+          <SupportChatWidget />
+        </>
+      )}
     </div>
   );
 }
