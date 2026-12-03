@@ -9,7 +9,8 @@ import { Eye, Filter, X } from 'lucide-react'
 import OrderStatusCell from '@/components/admin/orders/OrderStatusCell'
 import OrderSourceBadge from '@/components/orders/OrderSourceBadge'
 import CopyButton from '@/components/ui/CopyButton'
-import { FloatingDatePicker, FloatingInput, FloatingSelect } from '@/components/ui/forms'
+import { FloatingInput, FloatingSelect } from '@/components/ui/forms'
+import CustomDateRangeInputs from '@/components/ui/CustomDateRangeInputs'
 import PageHeader from '@/components/ui/PageHeader'
 import { ReusableTable, Column } from '@/components/ui/ReusableTable'
 import { OrderSource, OrderStatus, SalesOrder } from '@/lib/types'
@@ -132,8 +133,9 @@ export default function OrderList() {
             <option value="">{t('common.all')}</option>
             {SOURCES.map(s => <option key={s} value={s}>{locale === 'bn' ? SOURCE_LABELS[s].bn : SOURCE_LABELS[s].en}</option>)}
           </FloatingSelect>
-          <FloatingDatePicker label={locale === 'bn' ? 'শুরু তারিখ' : 'From Date'} value={draft.from} onChange={set('from')} clearable />
-          <FloatingDatePicker label={locale === 'bn' ? 'শেষ তারিখ' : 'To Date'} value={draft.to} onChange={set('to')} clearable />
+          <div className="col-span-2 flex items-center">
+            <CustomDateRangeInputs isBn={locale === 'bn'} from={draft.from} to={draft.to} onFromChange={set('from')} onToChange={set('to')} />
+          </div>
           <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-sm text-body cursor-pointer select-none">
             <input
               type="checkbox"

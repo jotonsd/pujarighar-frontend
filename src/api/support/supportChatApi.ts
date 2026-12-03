@@ -25,8 +25,11 @@ export interface SupportChatProduct {
 
 export interface PendingOrderItem {
   product_id: string
+  variant_id: string | null
   name_bn: string
   name_en: string
+  variant_label_bn: string
+  variant_label_en: string
   quantity: number
   unit_price: string
   line_total: string
@@ -48,9 +51,18 @@ export interface PendingOrder {
 
 export interface DisambiguationCandidate {
   product_id: string
+  // Set when this candidate is a specific variant (e.g. one color/size) of
+  // a variant-bearing product, rather than the whole product — name_bn/
+  // name_en already have the variant's label folded in (e.g. "... | Red"),
+  // since clicking this candidate re-sends that exact text as the next
+  // message (see handleSelectCandidate) rather than an id.
+  variant_id: string | null
   name_bn: string
   name_en: string
   price: string
+  original_price: string | null
+  discount_percent: string | null
+  in_stock: boolean
   image_url: string | null
 }
 

@@ -1,7 +1,7 @@
 "use client";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { useGetProfitLossQuery } from "@/api/accounting/accountingApi";
-import { FloatingDatePicker } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { useLocale, useTranslations } from "next-intl";
@@ -22,13 +22,8 @@ export default function ProfitLossPage() {
         description={locale === "bn" ? "নির্দিষ্ট সময়ের আয়, ব্যয় ও নিট মুনাফা" : "Revenue, expenses and net profit for a period"}
       />
 
-      <div className="flex gap-3 mb-6 max-w-sm">
-        <div className="flex-1">
-          <FloatingDatePicker label={locale === "bn" ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-        </div>
-        <div className="flex-1">
-          <FloatingDatePicker label={locale === "bn" ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-        </div>
+      <div className="flex gap-3 mb-6">
+        <CustomDateRangeInputs isBn={locale === "bn"} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </div>
 
       {isLoading ? (

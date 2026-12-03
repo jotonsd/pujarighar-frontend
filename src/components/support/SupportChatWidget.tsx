@@ -224,10 +224,10 @@ function CandidateSelector({
     <div className="border-t border-amber-100 dark:border-amber-900/40 divide-y divide-border">
       {candidates.map(c => (
         <button
-          key={c.product_id}
+          key={`${c.product_id}:${c.variant_id ?? ""}`}
           type="button"
-          onClick={() => interactive && onSelect(c)}
-          disabled={!interactive || selecting}
+          onClick={() => interactive && c.in_stock && onSelect(c)}
+          disabled={!interactive || selecting || !c.in_stock}
           className="w-full flex items-center gap-2.5 p-2 text-left hover:bg-amber-50 dark:hover:bg-amber-900/30 transition-colors disabled:hover:bg-transparent disabled:opacity-60"
         >
           {c.image_url ? (
@@ -245,9 +245,21 @@ function CandidateSelector({
             <p className="text-xs font-medium text-body truncate">
               {localName(c.name_bn, c.name_en, isBn)}
             </p>
-            <p className="text-[11px] text-amber-700 dark:text-amber-400 font-bold">
-              {formatAmount(c.price, locale)}
-            </p>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="text-[11px] text-amber-700 dark:text-amber-400 font-bold">
+                {formatAmount(c.price, locale)}
+              </span>
+              {c.original_price && (
+                <span className="text-[10px] text-muted line-through">
+                  {formatAmount(c.original_price, locale)}
+                </span>
+              )}
+              {!c.in_stock && (
+                <span className="text-[10px] text-red-500">
+                  {isBn ? "স্টক নেই" : "Out of stock"}
+                </span>
+              )}
+            </div>
           </div>
         </button>
       ))}
@@ -367,6 +379,13 @@ export default function SupportChatWidget() {
   const [selectedProducts, setSelectedProducts] = useState<Record<string, Set<number>>>({});
   const [sendChat, { isLoading }] = useSendSupportChatMutation();
   const [addItems, { isLoading: addingItems }] = useAddSupportChatItemsMutation();
+  // RTK Query's isLoading only flips true after React re-renders — a second
+  // click in the SAME event-loop tick (e.g. a double-tap on "Confirm Order")
+  // can fire before that re-render happens, so it alone can't stop two
+  // overlapping sendMessage calls (and, worst case, two create_order calls
+  // for the same order). This ref is set synchronously at the top of
+  // sendMessage, before anything async happens, closing that window.
+  const sendingRef = useRef(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { data: siteSettings } = useGetSiteSettingsQuery();
@@ -420,7 +439,8 @@ export default function SupportChatWidget() {
   if (isAdmin || !isOpen) return null;
 
   const sendMessage = async (text: string) => {
-    if (!text || isLoading) return;
+    if (!text || isLoading || sendingRef.current) return;
+    sendingRef.current = true;
     const userMsg: Message = { id: `${Date.now()}-u`, role: "user", text };
     const history = messages.map(({ role, text }) => ({ role, text }));
     // Echo back the last order preview the customer actually saw — the
@@ -457,6 +477,8 @@ export default function SupportChatWidget() {
             : "Sorry, I can't help right now — please try again shortly.\n\nOr contact us directly:",
         },
       ]);
+    } finally {
+      sendingRef.current = false;
     }
   };
 

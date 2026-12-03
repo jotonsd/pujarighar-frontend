@@ -1,7 +1,7 @@
 "use client";
 
 import { useGetNetProfitReportQuery } from "@/api/reports/reportsApi";
-import { FloatingDatePicker } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { formatAmount } from "@/utils/format";
@@ -24,13 +24,8 @@ export default function NetProfitReportPage() {
         description={isBn ? "একটি নির্দিষ্ট সময়ের আয়, খরচ ও নিট লাভ দেখুন" : "View revenue, expense and net profit for a date range"}
       />
 
-      <div className="flex gap-3 mb-4 max-w-sm">
-        <div className="flex-1">
-          <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-        </div>
-        <div className="flex-1">
-          <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-        </div>
+      <div className="flex gap-3 mb-4">
+        <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </div>
 
       {isLoading ? (

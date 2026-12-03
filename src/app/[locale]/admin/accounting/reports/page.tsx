@@ -6,6 +6,7 @@ import {
     useGetTrialBalanceQuery,
 } from "@/api/accounting/accountingApi";
 import { FloatingDatePicker } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { useLocale, useTranslations } from "next-intl";
@@ -66,24 +67,7 @@ export default function ReportsPage() {
             />
           </div>
         ) : (
-          <>
-            <div className="flex-1">
-              <FloatingDatePicker
-                label={locale === "bn" ? "শুরু তারিখ" : "From"}
-                value={from}
-                onChange={setFrom}
-                clearable
-              />
-            </div>
-            <div className="flex-1">
-              <FloatingDatePicker
-                label={locale === "bn" ? "শেষ তারিখ" : "To"}
-                value={to}
-                onChange={setTo}
-                clearable
-              />
-            </div>
-          </>
+          <CustomDateRangeInputs isBn={locale === "bn"} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
         )}
       </div>
 

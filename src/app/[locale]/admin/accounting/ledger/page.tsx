@@ -5,7 +5,8 @@ import {
   useGetAccountsQuery,
   useGetLedgerQuery,
 } from "@/api/accounting/accountingApi";
-import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
+import { FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import type { Column } from "@/components/ui/ReusableTable";
 import { ReusableTable } from "@/components/ui/ReusableTable";
@@ -129,22 +130,7 @@ export default function LedgerPage() {
             ))}
           </FloatingSelect>
         </div>
-        <div className="w-56">
-          <FloatingDatePicker
-            label={locale === "bn" ? "শুরু তারিখ" : "From"}
-            value={from}
-            onChange={setFrom}
-            clearable
-          />
-        </div>
-        <div className="w-56">
-          <FloatingDatePicker
-            label={locale === "bn" ? "শেষ তারিখ" : "To"}
-            value={to}
-            onChange={setTo}
-            clearable
-          />
-        </div>
+        <CustomDateRangeInputs isBn={locale === "bn"} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </div>
 
       {ledger && (

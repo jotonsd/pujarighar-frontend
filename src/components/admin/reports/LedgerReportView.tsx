@@ -2,7 +2,8 @@
 
 import { useGetAccountsQuery } from "@/api/accounting/accountingApi";
 import { LedgerReport } from "@/api/reports/reportsApi";
-import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
+import { FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { formatAmount } from "@/utils/format";
@@ -63,10 +64,7 @@ export default function LedgerReportView({
           onClear={() => setAccountId("")}
           options={relevantAccounts.map(a => ({ value: a.id, label: isBn ? a.name_bn : a.name_en }))}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-          <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-        </div>
+        <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </div>
 
       {isLoading ? (

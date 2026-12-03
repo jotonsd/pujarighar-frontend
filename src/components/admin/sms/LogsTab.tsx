@@ -2,7 +2,8 @@
 
 import { useGetSmsLogsQuery, SmsLogRow } from "@/api/sms/smsApi";
 import Badge from "@/components/ui/Badge";
-import { FloatingDatePicker, FloatingInput, FloatingSelect } from "@/components/ui/forms";
+import { FloatingInput, FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import { Column, ReusableTable } from "@/components/ui/ReusableTable";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { formatDate } from "@/utils/format";
@@ -83,8 +84,15 @@ export default function LogsTab({ isBn }: { isBn: boolean }) {
             { value: "FAILED", label: isBn ? "ব্যর্থ" : "Failed" },
           ]}
         />
-        <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={v => setFilters({ from: v, page: 1 })} clearable />
-        <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={v => setFilters({ to: v, page: 1 })} clearable />
+        <div className="sm:col-span-2 lg:col-span-2 flex items-center">
+          <CustomDateRangeInputs
+            isBn={isBn}
+            from={from}
+            to={to}
+            onFromChange={v => setFilters({ from: v, page: 1 })}
+            onToChange={v => setFilters({ to: v, page: 1 })}
+          />
+        </div>
       </div>
 
       <ReusableTable

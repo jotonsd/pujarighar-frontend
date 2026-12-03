@@ -3,6 +3,7 @@
 import { useGetDashboardSummaryQuery, useLazyGetDashboardAiSummaryQuery, DashboardSummary, RecentOrder, TopProduct } from "@/api/dashboard/dashboardApi";
 import PageHeader from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -327,23 +328,13 @@ export default function DashboardPage() {
         })}
 
         {!monthYear && preset === "custom" && (
-          <>
-            <input
-              type="date"
-              value={customFrom}
-              onChange={e => setCustomFrom(e.target.value)}
-              max={customTo || undefined}
-              className="px-3 py-2 rounded-xl border border-border text-sm bg-surface text-body focus:outline-none focus:border-amber-500"
-            />
-            <span className="text-sm text-muted">{isBn ? "থেকে" : "to"}</span>
-            <input
-              type="date"
-              value={customTo}
-              onChange={e => setCustomTo(e.target.value)}
-              min={customFrom || undefined}
-              className="px-3 py-2 rounded-xl border border-border text-sm bg-surface text-body focus:outline-none focus:border-amber-500"
-            />
-          </>
+          <CustomDateRangeInputs
+            isBn={isBn}
+            from={customFrom}
+            to={customTo}
+            onFromChange={setCustomFrom}
+            onToChange={setCustomTo}
+          />
         )}
 
         {/* Month + Year picker — views any specific month's dashboard,

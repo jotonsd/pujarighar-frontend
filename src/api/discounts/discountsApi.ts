@@ -70,6 +70,12 @@ export const discountsApi = baseApi.injectEndpoints({
       invalidatesTags: ['Discounts', 'Products'],
     }),
 
+    bulkUpdateDiscount: build.mutation<Discount[], { ids: string[]; discount_type?: string; discount_value?: string; scope?: string; free_delivery?: boolean; note?: string; is_active?: boolean; start_date?: string | null; end_date?: string | null }>({
+      query: ({ ids, ...fields }) => ({ url: '/api/discounts/bulk-update/', method: 'PATCH', body: { ids, ...fields } }),
+      transformResponse: (res: { data: Discount[] }) => res.data,
+      invalidatesTags: ['Discounts', 'Products'],
+    }),
+
   }),
   overrideExisting: false,
 })
@@ -79,6 +85,7 @@ export const {
   useCreateDiscountMutation,
   useBulkCreateDiscountMutation,
   useBulkDeleteDiscountMutation,
+  useBulkUpdateDiscountMutation,
   useUpdateDiscountMutation,
   useToggleDiscountMutation,
   useDeleteDiscountMutation,

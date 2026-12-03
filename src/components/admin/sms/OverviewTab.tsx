@@ -1,7 +1,7 @@
 "use client";
 
 import { useGetSmsStatsQuery } from "@/api/sms/smsApi";
-import { FloatingDatePicker } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import { CheckCircle2, CreditCard, MessageSquare, XCircle } from "lucide-react";
 import { useState } from "react";
 
@@ -42,10 +42,7 @@ export default function OverviewTab({ isBn }: { isBn: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 max-w-md">
-        <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-        <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-      </div>
+      <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {cards.map(c => (

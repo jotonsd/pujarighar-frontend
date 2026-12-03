@@ -2,7 +2,8 @@
 
 import { useGetSalesReportQuery } from "@/api/reports/reportsApi";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
-import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
+import { FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { OrderStatus } from "@/lib/types";
@@ -72,10 +73,7 @@ export default function SalesReportPage() {
             { value: "ONLINE", label: isBn ? "অনলাইন" : "Online" },
           ]}
         />
-        <div className="grid grid-cols-2 gap-3">
-          <FloatingDatePicker label={isBn ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-          <FloatingDatePicker label={isBn ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-        </div>
+        <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
       </div>
 
       {isLoading ? (

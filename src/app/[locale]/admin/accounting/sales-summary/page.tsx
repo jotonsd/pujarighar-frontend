@@ -1,7 +1,8 @@
 "use client";
 import { formatAmount, formatNumber } from "@/utils/format";
 import { useGetSalesSummaryQuery } from "@/api/accounting/accountingApi";
-import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
+import { FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { useLocale } from "next-intl";
@@ -34,12 +35,7 @@ export default function SalesSummaryPage() {
 
       {/* Filters */}
       <div className="flex gap-3 mb-6 flex-wrap">
-        <div className="w-44">
-          <FloatingDatePicker label={locale === "bn" ? "শুরু তারিখ" : "From"} value={from} onChange={setFrom} clearable />
-        </div>
-        <div className="w-44">
-          <FloatingDatePicker label={locale === "bn" ? "শেষ তারিখ" : "To"} value={to} onChange={setTo} clearable />
-        </div>
+        <CustomDateRangeInputs isBn={locale === "bn"} from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
         <div className="w-36">
           <FloatingSelect label={locale === "bn" ? "গ্রুপ" : "Group by"} value={groupBy} onChange={setGroupBy}>
             <option value="day">{locale === "bn" ? "দিন" : "Day"}</option>

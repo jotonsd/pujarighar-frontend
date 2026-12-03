@@ -7,7 +7,8 @@ import {
   useGetJournalEntriesQuery,
 } from "@/api/accounting/accountingApi";
 import Badge from "@/components/ui/Badge";
-import { FloatingDatePicker, FloatingInput, FloatingSelect } from "@/components/ui/forms";
+import { FloatingInput, FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import PageHeader from "@/components/ui/PageHeader";
 import TableSkeleton from "@/components/ui/skeletons";
 import { toast } from "@/store/toastStore";
@@ -394,22 +395,7 @@ export default function JournalPage() {
       />
 
       <div className="flex gap-3 mb-4 flex-wrap items-end">
-        <div className="w-56">
-          <FloatingDatePicker
-            label={isBn ? "শুরু তারিখ" : "From"}
-            value={from}
-            onChange={updateFrom}
-            clearable
-          />
-        </div>
-        <div className="w-56">
-          <FloatingDatePicker
-            label={isBn ? "শেষ তারিখ" : "To"}
-            value={to}
-            onChange={updateTo}
-            clearable
-          />
-        </div>
+        <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={updateFrom} onToChange={updateTo} />
       </div>
 
       {isLoading ? (

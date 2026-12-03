@@ -24,6 +24,7 @@ interface CheckboxProps {
   variant?: Variant
   bold?: boolean
   className?: string
+  disabled?: boolean
 }
 
 export default function Checkbox({
@@ -33,20 +34,22 @@ export default function Checkbox({
   variant = 'amber',
   bold = false,
   className = '',
+  disabled = false,
 }: CheckboxProps) {
   const v = variants[variant]
 
   return (
     <label
-      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer transition-colors text-sm ${
-        checked ? v.active : 'text-muted hover:bg-surface-alt'
-      } ${className}`}
+      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-colors text-sm ${
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+      } ${checked ? v.active : 'text-muted hover:bg-surface-alt'} ${className}`}
     >
       <input
         type="checkbox"
         checked={checked}
         onChange={onChange}
-        className={`w-4 h-4 rounded border-border shrink-0 cursor-pointer ${v.input} ${v.ring}`}
+        disabled={disabled}
+        className={`w-4 h-4 rounded border-border shrink-0 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'} ${v.input} ${v.ring}`}
       />
       <span className={`leading-snug ${bold ? 'font-medium' : ''}`}>{label}</span>
     </label>

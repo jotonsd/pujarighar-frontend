@@ -14,6 +14,7 @@ import {
   FloatingTextarea,
 } from "@/components/ui/forms";
 import { POSProductSkeleton } from "@/components/ui/skeletons";
+import OfferBadge from "@/components/ui/OfferBadge";
 import { Product, ProductVariant, ShippingAddress } from "@/lib/types";
 import VariantSelectModal from "@/components/products/VariantSelectModal";
 import PosBillModal from "@/components/admin/orders/PosBillModal";
@@ -56,6 +57,14 @@ function POSProductCard({
   const name = locale === "bn" ? product.name_bn : product.name_en;
   const imgSrc = images[imgIdx]?.image;
 
+  // original_price (not the raw unit_price field) — for a variant-priced
+  // product, unit_price is often left at 0/meaningless once pricing moves
+  // onto its variants, same fallback ProductCard.tsx's own badge uses.
+  const _orig = parseFloat(String(product.original_price ?? product.unit_price));
+  const _eff = parseFloat(String(product.effective_price));
+  const offerDiff = product.active_discount_type && _eff < _orig ? Math.round(_orig - _eff) : 0;
+  const offerPct = product.active_discount_type && _orig > 0 ? Math.round(((_orig - _eff) / _orig) * 100) : 0;
+
   return (
     <button
       onClick={onClick}
@@ -77,6 +86,15 @@ function POSProductCard({
             {product.is_package ? "🎁" : "🪔"}
           </div>
         )}
+        {product.active_discount_type && (offerDiff > 0 || offerPct > 0) && (
+          <OfferBadge
+            discountType={product.active_discount_type}
+            pct={offerPct}
+            diff={offerDiff}
+            locale={locale}
+            className="absolute top-0.5 right-0.5"
+          />
+        )}
         {hasMany && (
           <div className="absolute bottom-1 left-0 right-0 flex justify-center gap-1">
             {images.map((_, i) => (
@@ -96,13 +114,13 @@ function POSProductCard({
           {locale === "bn" ? (product.brand_name_bn || product.brand_name_en) : (product.brand_name_en || product.brand_name_bn)}
         </p>
       )}
-      {product.active_discount_type && parseFloat(String(product.effective_price)) < parseFloat(String(product.unit_price)) ? (
+      {product.active_discount_type && _eff < _orig ? (
         <div className="mt-0.5 flex items-baseline gap-1">
           <p className="text-sm font-bold text-amber-700 dark:text-amber-400">
             {formatAmount(product.effective_price, locale, 0)}
           </p>
           <p className="text-[10px] text-muted line-through">
-            {formatAmount(product.unit_price, locale, 0)}
+            {formatAmount(String(_orig), locale, 0)}
           </p>
         </div>
       ) : (

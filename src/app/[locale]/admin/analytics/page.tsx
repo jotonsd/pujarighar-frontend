@@ -28,11 +28,12 @@ import {
 } from "@/api/reports/reportsApi";
 import PageHeader from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { FloatingDatePicker, FloatingSelect } from "@/components/ui/forms";
+import { FloatingSelect } from "@/components/ui/forms";
+import CustomDateRangeInputs from "@/components/ui/CustomDateRangeInputs";
 import { toast } from "@/store/toastStore";
 import { formatAmount, formatNumber } from "@/utils/format";
 import {
-  BarChart3, CheckCircle2, ClipboardList, Eye, Globe2, LinkIcon, ListOrdered, LucideIcon, Monitor,
+  BarChart3, CalendarRange, CheckCircle2, ClipboardList, Eye, Globe2, LinkIcon, ListOrdered, LucideIcon, Monitor,
   MousePointerClick, Percent, Radio, Receipt, RefreshCw, Search, ShoppingCart, Smartphone,
   TrendingUp, Unplug, UserCheck, UserPlus, Users, Wallet,
 } from "lucide-react";
@@ -276,12 +277,13 @@ function formatCompact(value: number): string {
   return formatNumber(value, "en");
 }
 
-type HomeSnapshotPeriod = "7d" | "15d" | "month";
+type HomeSnapshotPeriod = "7d" | "15d" | "month" | "custom";
 
-function homeSnapshotRange(period: HomeSnapshotPeriod): { from: string; to: string } {
+function homeSnapshotRange(period: HomeSnapshotPeriod, customFrom: string, customTo: string): { from: string; to: string } {
   const to = todayIso();
   if (period === "7d") return { from: daysAgoIso(6), to };
   if (period === "15d") return { from: daysAgoIso(14), to };
+  if (period === "custom") return { from: customFrom || daysAgoIso(6), to: customTo || to };
   // "This month" — calendar month to date.
   const firstOfMonth = new Date();
   firstOfMonth.setDate(1);
@@ -292,7 +294,9 @@ function homeSnapshotRange(period: HomeSnapshotPeriod): { from: string; to: stri
 // own Home overview, which always has its own separate period selector.
 function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
   const [period, setPeriod] = useState<HomeSnapshotPeriod>("7d");
-  const { from, to } = homeSnapshotRange(period);
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const { from, to } = homeSnapshotRange(period, customFrom, customTo);
   const { data, isLoading } = useGetHomeSnapshotQuery({ from, to });
   const [metric, setMetric] = useState<HomeSnapshotMetricKey>("active_users");
 
@@ -300,6 +304,7 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
     { key: "7d", label_bn: "৭ দিন", label_en: "7 days" },
     { key: "15d", label_bn: "১৫ দিন", label_en: "15 days" },
     { key: "month", label_bn: "এই মাস", label_en: "This month" },
+    { key: "custom", label_bn: "নির্দিষ্ট তারিখ", label_en: "Custom" },
   ];
 
   const METRICS: { key: HomeSnapshotMetricKey; label_bn: string; label_en: string }[] = [
@@ -313,18 +318,32 @@ function HomeSnapshotCard({ isBn }: { isBn: boolean }) {
     <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
       <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
         <h3 className="text-sm font-bold text-body">{isBn ? "ওভারভিউ (এই মেয়াদ বনাম আগের মেয়াদ)" : "Overview (this period vs. previous)"}</h3>
-        <div className="flex gap-1 bg-surface-alt rounded-lg p-1">
-          {PERIODS.map(p => (
-            <button
-              key={p.key}
-              onClick={() => setPeriod(p.key)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-                period === p.key ? "bg-surface shadow-sm text-amber-700 dark:text-amber-400" : "text-muted hover:text-body"
-              }`}
-            >
-              {isBn ? p.label_bn : p.label_en}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 bg-surface-alt rounded-lg p-1">
+            {PERIODS.map(p => (
+              <button
+                key={p.key}
+                onClick={() => setPeriod(p.key)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
+                  period === p.key ? "bg-surface shadow-sm text-amber-700 dark:text-amber-400" : "text-muted hover:text-body"
+                }`}
+              >
+                {p.key === "custom" && <CalendarRange className="w-3 h-3" />}
+                {isBn ? p.label_bn : p.label_en}
+              </button>
+            ))}
+          </div>
+          {period === "custom" && (
+            <CustomDateRangeInputs
+              isBn={isBn}
+              from={customFrom}
+              to={customTo}
+              onFromChange={setCustomFrom}
+              onToChange={setCustomTo}
+              maxTo={todayIso()}
+              size="sm"
+            />
+          )}
         </div>
       </div>
 
@@ -1519,10 +1538,7 @@ export default function AnalyticsPage() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-36"><FloatingDatePicker label={isBn ? "শুরু" : "From"} value={from} onChange={setFrom} maxDate={new Date(to)} /></div>
-              <div className="w-36"><FloatingDatePicker label={isBn ? "শেষ" : "To"} value={to} onChange={setTo} minDate={new Date(from)} maxDate={new Date()} /></div>
-            </div>
+            <CustomDateRangeInputs isBn={isBn} from={from} to={to} onFromChange={setFrom} onToChange={setTo} maxTo={todayIso()} size="sm" />
           </div>
 
           {active === "overview" && <OverviewTab from={from} to={to} isBn={isBn} onJump={setActive} />}
