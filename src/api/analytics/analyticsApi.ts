@@ -150,6 +150,14 @@ export interface PagespeedSeoIssue {
   description: string
 }
 
+export interface PagespeedOpportunity {
+  id: string
+  title: string
+  description: string
+  display_value: string
+  savings_ms: number | null
+}
+
 export type PagespeedCategory = 'performance' | 'accessibility' | 'best_practices' | 'seo'
 
 export interface PagespeedResult {
@@ -159,6 +167,7 @@ export interface PagespeedResult {
   scores?: Record<PagespeedCategory, number | null>
   failing_issues?: Record<PagespeedCategory, PagespeedSeoIssue[]>
   lab_metrics?: Record<string, string>
+  opportunities?: PagespeedOpportunity[]
 }
 
 export interface PagespeedSeo {

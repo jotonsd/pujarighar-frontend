@@ -1,8 +1,16 @@
-import { locales } from "@/lib/i18n";
+import { locales, defaultLocale } from "@/lib/i18n";
 import type { MetadataRoute } from "next";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pujarighar.com";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8020";
+
+// The middleware serves the default locale (bn) unprefixed (localePrefix:
+// 'as-needed') — listing /bn/... here would point search engines at a URL
+// that just 301-redirects to the real canonical one instead of the
+// canonical URL itself.
+function localizedUrl(locale: string, path: string): string {
+  return locale === defaultLocale ? `${SITE_URL}${path}` : `${SITE_URL}/${locale}${path}`;
+}
 
 const STATIC_PATHS = ["", "/products", "/packages", "/blog", "/faq", "/track", "/delivery-area", "/privacy-policy", "/terms-of-service", "/return-policy", "/data-deletion"];
 
@@ -62,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const locale of locales) {
     for (const path of STATIC_PATHS) {
       entries.push({
-        url: `${SITE_URL}/${locale}${path}`,
+        url: localizedUrl(locale, path),
         changeFrequency: path === "" ? "daily" : "weekly",
         priority: path === "" ? 1 : 0.6,
       });
@@ -85,7 +93,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of products) {
     for (const locale of locales) {
       entries.push({
-        url: `${SITE_URL}/${locale}/products/${p.slug}`,
+        url: localizedUrl(locale, `/products/${p.slug}`),
         lastModified: p.updated_at,
         changeFrequency: "weekly",
         priority: 0.8,
@@ -96,7 +104,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of packages) {
     for (const locale of locales) {
       entries.push({
-        url: `${SITE_URL}/${locale}/packages/${p.slug}`,
+        url: localizedUrl(locale, `/packages/${p.slug}`),
         lastModified: p.updated_at,
         changeFrequency: "weekly",
         priority: 0.7,
@@ -107,7 +115,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const post of blogPosts) {
     for (const locale of locales) {
       entries.push({
-        url: `${SITE_URL}/${locale}/blog/${post.slug}`,
+        url: localizedUrl(locale, `/blog/${post.slug}`),
         lastModified: post.updated_at,
         changeFrequency: "weekly",
         priority: 0.6,

@@ -5,7 +5,12 @@ import { locales, defaultLocale } from '@/lib/i18n'
 const intlMiddleware = createMiddleware({
   locales,
   defaultLocale,
-  localePrefix: 'always',
+  // 'as-needed': the default locale (bn) is served at the bare path with no
+  // prefix (/, /products, ...) instead of always 307-redirecting / -> /bn
+  // before anything can load. A request that still hits an explicit /bn/...
+  // URL (old bookmark/backlink) is itself redirected by next-intl to the
+  // unprefixed canonical path, so nothing existing breaks.
+  localePrefix: 'as-needed',
   localeDetection: false,
 })
 
@@ -74,6 +79,15 @@ function extractLocale(pathname: string): string {
   return locales.includes(segment as 'bn' | 'en') ? segment : defaultLocale
 }
 
+// With localePrefix: 'as-needed', the default locale (bn) is canonically
+// unprefixed — a redirect built as `/${locale}${path}` would manufacture a
+// non-canonical /bn/... URL for it, which next-intl would then redirect
+// again to strip the prefix. Building redirect targets through this instead
+// means a bn redirect goes straight to its final, canonical URL in one hop.
+function localizedPath(path: string, locale: string): string {
+  return locale === defaultLocale ? path : `/${locale}${path}`
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
@@ -119,13 +133,13 @@ export async function middleware(request: NextRequest) {
     !MAINTENANCE_PATHS.some((p) => pathWithoutLocale.startsWith(p)) &&
     (await isMaintenanceMode())
   ) {
-    return NextResponse.redirect(new URL(`/${locale}/maintenance`, request.url))
+    return NextResponse.redirect(new URL(localizedPath('/maintenance', locale), request.url))
   }
 
   // Staff-type users (admin-staff of any kind) never see the public storefront
   // homepage — send them straight to the POS page instead.
   if (pathWithoutLocale === '/' && isStaff) {
-    return NextResponse.redirect(new URL(`/${locale}/admin/orders/new`, request.url))
+    return NextResponse.redirect(new URL(localizedPath('/admin/orders/new', locale), request.url))
   }
 
   // Redirecting authenticated users away from /auth/login is handled
@@ -140,7 +154,7 @@ export async function middleware(request: NextRequest) {
     !PUBLIC_ORDER_PATH.test(pathWithoutLocale) &&
     !isLoggedIn
   ) {
-    return NextResponse.redirect(new URL(`/${locale}/auth/login`, request.url))
+    return NextResponse.redirect(new URL(localizedPath('/auth/login', locale), request.url))
   }
 
   // Protect admin routes — only checks isLoggedIn here. The CUSTOMER/DELIVERY
@@ -152,7 +166,7 @@ export async function middleware(request: NextRequest) {
   // which asks the backend directly with live data instead of trusting a
   // potentially-stale cookie snapshot.
   if (matchesPath(pathWithoutLocale, ADMIN_PATHS) && !isLoggedIn) {
-    return NextResponse.redirect(new URL(`/${locale}/auth/login`, request.url))
+    return NextResponse.redirect(new URL(localizedPath('/auth/login', locale), request.url))
   }
 
   // Protect delivery routes — exact match or a real sub-path (`/delivery/...`),
@@ -160,10 +174,10 @@ export async function middleware(request: NextRequest) {
   // doesn't get caught by a naive `startsWith('/delivery')` check.
   if (matchesPath(pathWithoutLocale, DELIVERY_PATHS)) {
     if (!isLoggedIn) {
-      return NextResponse.redirect(new URL(`/${locale}/auth/login`, request.url))
+      return NextResponse.redirect(new URL(localizedPath('/auth/login', locale), request.url))
     }
     if (role !== 'DELIVERY') {
-      return NextResponse.redirect(new URL(`/${locale}/403`, request.url))
+      return NextResponse.redirect(new URL(localizedPath('/403', locale), request.url))
     }
   }
 
@@ -171,9 +185,9 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // /t/<code> short links must skip locale-prefixing entirely — with
-  // localePrefix: 'always', intlMiddleware would otherwise redirect
-  // /t/CODE -> /bn/t/CODE, which doesn't match the /t/:code rewrite in
-  // next.config.mjs and 404s.
+  // /t/<code> short links must skip intlMiddleware entirely — otherwise it
+  // treats /t/CODE as an app route and rewrites/redirects it for locale
+  // resolution, which doesn't match the /t/:code rewrite in next.config.mjs
+  // and 404s.
   matcher: ['/((?!api|t/|_next/static|_next/image|favicon.ico|.*\\..*).*)'],
 }

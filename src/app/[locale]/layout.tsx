@@ -89,6 +89,15 @@ export default async function LocaleLayout({
         <meta name="facebook-domain-verification" content="vlaqrgeorcjyxvjuqd6ul3v3idaoaw" />
         <link rel="preconnect" href={API_ORIGIN} />
         <link rel="dns-prefetch" href={API_ORIGIN} />
+        {/* GTM/GA4 loads lazily (see the Script tags below), but still
+            needs its own connection — without a hint here, the cold
+            TCP+TLS handshake to these domains is counted against the page
+            by PageSpeed Insights' simulated (lantern) network model even
+            though the real browser only does it once idle. */}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
+        <link rel="preconnect" href="https://www.google-analytics.com" />
+        <link rel="dns-prefetch" href="https://www.google-analytics.com" />
         {organizationSchema && (
           <script
             type="application/ld+json"

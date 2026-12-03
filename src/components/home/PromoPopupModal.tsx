@@ -54,13 +54,16 @@ export default function PromoPopupModal() {
   if (!open || !popup || !popup.image) return null;
 
   const image = (
+    // No `priority` here — a popup overlay is never the page's actual LCP
+    // content, but `priority` tells Next.js to preload it and gives it a
+    // high fetch priority, which was making it compete for bandwidth with
+    // the real above-the-fold content on every single page load.
     <Image
       src={popup.image}
       alt={isBn ? "প্রোমোশন" : "Promotion"}
       width={popup.image_width || 800}
       height={popup.image_height || 800}
       className="w-full h-auto rounded-2xl"
-      priority
     />
   );
 

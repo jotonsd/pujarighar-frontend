@@ -886,6 +886,7 @@ function PagespeedSeoCards({ isBn }: { isBn: boolean }) {
   const scores = result.scores;
   const issues = result.failing_issues;
   const lab = result.lab_metrics ?? {};
+  const opportunities = result.opportunities ?? [];
 
   return (
     <div className="space-y-3">
@@ -920,18 +921,56 @@ function PagespeedSeoCards({ isBn }: { isBn: boolean }) {
         </div>
       )}
 
+      {opportunities.length > 0 && (
+        <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
+          <h3 className="text-sm font-bold text-body mb-1">
+            {isBn ? "পারফরম্যান্স সুযোগ ও ডায়াগনস্টিক" : "Performance Opportunities & Diagnostics"}
+          </h3>
+          <p className="text-xs text-muted mb-3">
+            {isBn
+              ? "লো পারফরম্যান্স স্কোরের আসল কারণ — ঠিক কী করলে পেজ দ্রুত লোড হবে"
+              : "What's actually behind a low Performance score — concrete things to fix for a faster page"}
+          </p>
+          <ul className="divide-y divide-border">
+            {opportunities.map(o => (
+              <li key={o.id} className="py-2.5 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-body">{o.title}</p>
+                  {o.display_value && <p className="text-xs text-muted mt-0.5">{o.display_value}</p>}
+                </div>
+                {o.savings_ms !== null && (
+                  <span className="shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400 whitespace-nowrap">
+                    {isBn ? `~${formatNumber(o.savings_ms, "bn")} ms সাশ্রয়` : `~${o.savings_ms}ms`}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {PSI_CATEGORY_META.some(cat => issues?.[cat.key]?.length) && (
         <div className="bg-surface rounded-2xl border border-border shadow-sm p-5">
-          <h3 className="text-sm font-bold text-body mb-3">{isBn ? "সমাধানযোগ্য সমস্যা" : "Issues to Fix"}</h3>
+          <h3 className="text-sm font-bold text-body mb-1">{isBn ? "সমাধানযোগ্য সমস্যা" : "Issues to Fix"}</h3>
+          <p className="text-xs text-muted mb-3">
+            {isBn ? "প্রতিটি ক্যাটাগরির সব ব্যর্থ চেক, বাকি নেই" : "Every failing check in each category, nothing held back"}
+          </p>
           <div className="space-y-4">
             {PSI_CATEGORY_META.filter(cat => issues?.[cat.key]?.length).map(cat => (
               <div key={cat.key}>
-                <p className="text-xs font-semibold text-muted mb-1.5">{isBn ? cat.label_bn : cat.label_en}</p>
-                <ul className="space-y-1">
-                  {issues![cat.key].slice(0, 5).map((issue, idx) => (
-                    <li key={idx} className="text-xs text-muted flex items-start gap-1.5">
+                <p className="text-xs font-semibold text-muted mb-1.5">
+                  {isBn ? cat.label_bn : cat.label_en} ({issues![cat.key].length})
+                </p>
+                <ul className="space-y-2">
+                  {issues![cat.key].map((issue, idx) => (
+                    <li key={idx} className="text-xs flex items-start gap-1.5">
                       <span className="text-red-400 mt-0.5">•</span>
-                      <span>{issue.title}</span>
+                      <div className="min-w-0">
+                        <p className="text-muted font-medium">{issue.title}</p>
+                        {issue.description && (
+                          <p className="text-muted text-[11px] mt-0.5">{issue.description}</p>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
