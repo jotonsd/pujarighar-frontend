@@ -45,11 +45,14 @@ const PRESET_LABELS: Record<DatePreset, { bn: string; en: string }> = {
 // make the backend fall back to its own "this calendar month" default.
 const EPOCH = "2015-01-01";
 
-// Splits an AI summary string on ৳ amounts (e.g. "৳45,000") and renders
-// those spans bold + larger — the point of the card is a 10-second read, so
-// the numbers that actually matter should jump out from the surrounding
-// prose instead of blending in at the same weight/size.
-const AMOUNT_PATTERN = /৳-?[\d০-৯,]+(?:[.।][\d০-৯]+)?/g;
+// Splits an AI summary string on any number — ৳ amounts (e.g. "৳45,000"),
+// but just as often a bare count/percentage spelled out in prose instead
+// ("১১৭টি পণ্য", "১০০ শতাংশ", "মাইনাস ৯৮৯ টাকা", "৭টি অর্ডার") since the
+// model doesn't consistently prefix every figure with ৳ — and renders those
+// spans bold + larger. The point of the card is a 10-second read, so the
+// numbers that actually matter should jump out from the surrounding prose
+// instead of blending in at the same weight/size.
+const AMOUNT_PATTERN = /(?:৳\s*)?(?:মাইনাস\s*)?-?[\d০-৯]+(?:,[\d০-৯]+)*(?:[.।][\d০-৯]+)?(?:টি)?/g;
 function renderWithBoldAmounts(text: string) {
   const parts = text.split(AMOUNT_PATTERN);
   const amounts = text.match(AMOUNT_PATTERN) ?? [];
