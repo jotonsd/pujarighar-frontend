@@ -33,6 +33,10 @@ export default function SalesReportPage() {
   });
 
   const rows = data?.rows ?? [];
+  // Only present at all when the requesting user is ADMIN (see
+  // get_sales_report's include_profit gate) — everyone else's response
+  // simply omits these fields.
+  const showProfit = data?.total_profit !== undefined;
 
   return (
     <div>
@@ -93,6 +97,16 @@ export default function SalesReportPage() {
                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">{isBn ? "আইটেম" : "Items"}</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">{isBn ? "ডিসকাউন্ট" : "Discount"}</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">{isBn ? "সর্বমোট" : "Total"}</th>
+                {showProfit && (
+                  <>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">{isBn ? "ক্রয় মূল্য" : "COGS"}</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">{isBn ? "ডেলিভারি খরচ" : "Delivery Cost"}</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                      {isBn ? "মুনাফা" : "Profit"}
+                      <span className="block normal-case font-normal text-[9px] text-muted">({isBn ? "শুধু এডমিন" : "admin only"})</span>
+                    </th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -121,6 +135,15 @@ export default function SalesReportPage() {
                   <td className="px-4 py-3 text-right text-xs text-muted">{r.items_count}</td>
                   <td className="px-4 py-3 text-right text-xs text-muted">{formatAmount(r.discount_amount, locale, 2)}</td>
                   <td className="px-4 py-3 text-right text-xs font-bold text-amber-700 dark:text-amber-400">{formatAmount(r.grand_total, locale, 2)}</td>
+                  {showProfit && (
+                    <>
+                      <td className="px-4 py-3 text-right text-xs text-muted">{r.cogs != null ? formatAmount(r.cogs, locale, 2) : "—"}</td>
+                      <td className="px-4 py-3 text-right text-xs text-muted">{r.delivery_expense != null ? formatAmount(r.delivery_expense, locale, 2) : "—"}</td>
+                      <td className={`px-4 py-3 text-right text-xs font-bold ${r.net_profit != null && parseFloat(r.net_profit) < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                        {r.net_profit != null ? formatAmount(r.net_profit, locale, 0) : "—"}
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -132,6 +155,15 @@ export default function SalesReportPage() {
                 <td></td>
                 <td></td>
                 <td className="px-4 py-3 text-right text-xs font-bold text-body">{formatAmount(data?.total_amount ?? "0", locale, 2)}</td>
+                {showProfit && (
+                  <>
+                    <td className="px-4 py-3 text-right text-xs font-bold text-muted">{formatAmount(data?.total_cogs ?? "0", locale, 2)}</td>
+                    <td className="px-4 py-3 text-right text-xs font-bold text-muted">{formatAmount(data?.total_delivery_expense ?? "0", locale, 2)}</td>
+                    <td className={`px-4 py-3 text-right text-xs font-bold ${data?.total_profit != null && parseFloat(data.total_profit) < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                      {formatAmount(data?.total_profit ?? "0", locale, 0)}
+                    </td>
+                  </>
+                )}
               </tr>
             </tfoot>
           </table>

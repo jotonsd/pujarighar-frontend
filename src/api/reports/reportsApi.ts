@@ -54,12 +54,23 @@ export interface SalesReportRow {
   discount_amount: string
   delivery_charge: string
   grand_total: string
+  // Admin-only — present only when the requesting user's role is ADMIN
+  // (same gate as SalesOrderSerializer.net_profit on the single-order
+  // detail page). cogs/delivery_expense are real posted figures once an
+  // order's delivery journal exists, otherwise an estimate (delivery_charge
+  // + a COD-fee estimate) — see OrderService.get_sales_report.
+  cogs?: string
+  delivery_expense?: string
+  net_profit?: string
 }
 
 export interface SalesReport {
   rows: SalesReportRow[]
   total_orders: number
   total_amount: string
+  total_cogs?: string
+  total_delivery_expense?: string
+  total_profit?: string
 }
 
 export interface CartReportItem {
