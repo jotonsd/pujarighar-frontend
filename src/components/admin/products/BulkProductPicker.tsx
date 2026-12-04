@@ -23,6 +23,7 @@ export default function BulkProductPicker({
   onDeselectAll,
   locale,
   onProductsSeen,
+  excludeOutOfStock,
 }: {
   selected: Set<string>;
   onToggle: (id: string) => void;
@@ -35,6 +36,11 @@ export default function BulkProductPicker({
   // images) build its own {id: Product} lookup, without this picker having
   // to know what any particular caller wants to do with that data.
   onProductsSeen?: (products: Product[]) => void;
+  // Hides products with zero stock_on_hand from the list entirely — off by
+  // default (DiscountForm's bulk-discount flow still wants to show every
+  // product regardless of stock), opt in per use case (e.g. the Marketing
+  // image export, where advertising an out-of-stock item makes no sense).
+  excludeOutOfStock?: boolean;
 }) {
   const isBn = locale === "bn";
   const [search, setSearch] = useState("");
@@ -42,11 +48,15 @@ export default function BulkProductPicker({
   const [brand, setBrand] = useState("");
   const [page, setPage] = useState(1);
 
-  const { data: products, isLoading } = useGetProductsQuery({
+  const { data: rawProducts, isLoading } = useGetProductsQuery({
     page, page_size: 1000, search, category: category || undefined, brand: brand || undefined, is_package: "false",
   });
   const { data: categories = [] } = useGetCategoriesQuery();
   const { data: brands = [] } = useGetBrandsQuery();
+
+  const products = rawProducts && excludeOutOfStock
+    ? { ...rawProducts, data: rawProducts.data.filter(p => parseFloat(p.stock_on_hand) > 0) }
+    : rawProducts;
 
   useEffect(() => {
     if (products?.data && onProductsSeen) onProductsSeen(products.data);

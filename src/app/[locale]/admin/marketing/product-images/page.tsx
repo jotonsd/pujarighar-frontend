@@ -6,11 +6,26 @@ import Cookies from "js-cookie";
 import { Download, ImageDown, Loader2 } from "lucide-react";
 import PageHeader from "@/components/ui/PageHeader";
 import BulkProductPicker from "@/components/admin/products/BulkProductPicker";
-import { Product } from "@/lib/types";
+import { Product, ProductImage } from "@/lib/types";
 import { localName } from "@/utils/format";
 import { toast } from "@/store/toastStore";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+// Mirrors the backend's _image_variant_in_stock exactly (same reasoning:
+// an image tagged to one color/variant can still be out of stock even
+// while the product's own aggregate stock_on_hand is positive from a
+// DIFFERENT variant) — so the preview never shows a photo the ZIP itself
+// would leave out.
+function isImageInStock(product: Product, image: ProductImage): boolean {
+  if (parseFloat(product.stock_on_hand) <= 0) return false;
+  if (!image.visual_value) return true;
+  const matchingVariants = product.variants.filter(v =>
+    v.attribute_values.some(av => av.value_id === image.visual_value),
+  );
+  if (matchingVariants.length === 0) return true;
+  return matchingVariants.some(v => parseFloat(v.stock_on_hand) > 0);
+}
 
 export default function ProductImagesExportPage() {
   const locale = useLocale();
@@ -50,7 +65,8 @@ export default function ProductImagesExportPage() {
   const selectedProducts = Array.from(selectedIds)
     .map(id => seenProducts.get(id))
     .filter((p): p is Product => !!p);
-  const totalImageCount = selectedProducts.reduce((sum, p) => sum + (p.images?.length ?? 0), 0);
+  const inStockImages = (p: Product) => (p.images ?? []).filter(img => isImageInStock(p, img));
+  const totalImageCount = selectedProducts.reduce((sum, p) => sum + inStockImages(p).length, 0);
 
   const handleDownload = async () => {
     if (selectedIds.size === 0) return;
@@ -100,6 +116,7 @@ export default function ProductImagesExportPage() {
             onDeselectAll={deselectAllIds}
             onProductsSeen={handleProductsSeen}
             locale={locale}
+            excludeOutOfStock
           />
         </div>
 
@@ -127,9 +144,9 @@ export default function ProductImagesExportPage() {
               {selectedProducts.map(p => (
                 <div key={p.id}>
                   <p className="text-xs font-medium text-muted mb-1.5 truncate">{localName(p.name_bn, p.name_en, isBn)}</p>
-                  {p.images?.length ? (
+                  {inStockImages(p).length ? (
                     <div className="grid grid-cols-4 gap-2">
-                      {p.images.map(img => (
+                      {inStockImages(p).map(img => (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={img.id}
@@ -140,7 +157,7 @@ export default function ProductImagesExportPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-muted">{isBn ? "কোনো ছবি নেই" : "No images"}</p>
+                    <p className="text-xs text-muted">{isBn ? "স্টকে থাকা কোনো ছবি নেই" : "No in-stock images"}</p>
                   )}
                 </div>
               ))}
