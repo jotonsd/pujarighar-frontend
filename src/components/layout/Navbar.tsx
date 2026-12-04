@@ -18,7 +18,7 @@ import {
   Users as UsersIcon, Handshake, PiggyBank, Landmark, BookOpen, NotebookPen, PlusCircle,
   Scale, ShoppingCart, FileBarChart, Undo2, CreditCard, Megaphone,
   GalleryHorizontal, Target, Mail, Star, Home, Store, FileText, Shield, ListTree, Search, ChevronRight, Calendar,
-  MessageSquare, BellRing, Ticket, Palette, LayoutTemplate,
+  MessageSquare, BellRing, Ticket, Palette, LayoutTemplate, ImageDown,
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -98,6 +98,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "message-square": MessageSquare,
   "bell-ring": BellRing,
   palette: Palette,
+  "image-down": ImageDown,
 };
 
 function NavIcon({ name, className = "w-4 h-4" }: { name: string; className?: string }) {
